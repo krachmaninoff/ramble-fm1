@@ -1,4 +1,4 @@
-"""Local development packaging only. No device or publishing operations."""
+"""Build and validate FM-1 packages. No device or publishing operations."""
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -13,6 +13,22 @@ PRODUCT = 'FM-1_62873104'
 SDK_COMMIT = 'd179b4484759423312073f5fbb232501aa491047'
 SDK_ROOT = f'https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK/raw/{SDK_COMMIT}/cpu/wl82/tools/'
 HUB = 'https://thefirmwarehub.com/catalog.json'
+
+
+def release_version(tag):
+    number = r'(?:0|[1-9][0-9]*)'
+    if not re.fullmatch(rf'v{number}\.{number}\.{number}', tag):
+        raise SystemExit('Expected a stable vMAJOR.MINOR.PATCH tag')
+    version = tag[1:]
+    if tuple(map(int, version.split('.'))) <= (1, 0, 0):
+        raise SystemExit('Automated releases must be newer than v1.0.0')
+    return version
+
+
+def version():
+    if 'RAMBLE_RELEASE_TAG' in os.environ:
+        return release_version(os.environ['RAMBLE_RELEASE_TAG'])
+    return (Path(__file__).resolve().parents[1] / 'VERSION').read_text(encoding='ascii').strip()
 
 
 def privacy_check():
@@ -44,6 +60,8 @@ def check_id(product, listing):
         raise ValueError('Empty registry')
     for item in listing['firmwares']:
         if item['product'] == product:
+            if product == PRODUCT and item.get('repo') == 'krachmaninoff/ramble-fm1':
+                continue  # Our own installed identity after the Hub lists RAMBLE.
             raise ValueError('Identity already used')
         pattern = item['ident']
         if pattern != r'FM-1_\d{3,8}' and re.fullmatch(pattern, product):
@@ -122,3 +140,18 @@ def make(platform, product, image, ota):
         raise ValueError('Artifact readback failure')
     print(path, digest)
     return path
+
+
+def stage_release(candidate):
+    # Only the path returned by this invocation of make(), never a candidate glob.
+    release = release_version(os.environ.get('RAMBLE_RELEASE_TAG', ''))
+    raw = candidate.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    if candidate != Path('build/candidates') / f'RAMBLE-development-{digest[:12]}.fwsc':
+        raise SystemExit('Unexpected release candidate')
+    folder = Path('build/release')
+    folder.mkdir()  # A release build requires a fresh output directory.
+    path = folder / f'RAMBLE-{release}.fwsc'
+    path.write_bytes(raw)
+    Path('build/release.sha256').write_text(digest, encoding='ascii')
+    print(path, digest)

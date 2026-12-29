@@ -1,4 +1,4 @@
-"""Link FM-1 firmware and optionally create a local development package."""
+"""Link FM-1 firmware and optionally create a development or release package."""
 import hashlib
 import io
 import os
@@ -142,7 +142,11 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--probe',choices=['wifi','ble'],help='link and measure only, no installable artifact')
     parser.add_argument('--session',action='store_true',help='local experimental WLAN package for simulation')
+    parser.add_argument('--release', action='store_true', help='stage the tagged Session firmware for attestation')
     args=parser.parse_args()
+    if args.release:
+        package.release_version(os.environ.get('RAMBLE_RELEASE_TAG', ''))
+        args.session = True
     if args.session and args.probe:parser.error('choose one profile')
     probe='wifi' if args.session else args.probe
     product=package.PRODUCT
@@ -189,7 +193,7 @@ if __name__ == '__main__':
     (OUT/'unity.c').write_bytes((base/'device/unity.c').read_bytes())
     subprocess.run([cc, '-target', 'pi32v2', '-mcpu=r3', '-Os', '-ffunction-sections',
                     '-ffreestanding', '-fno-builtin', '-ffp-contract=off', '-Wall', '-Wno-unused-function',
-                    *defines, '-DBOARD=1', '-DAPP_VERSION="'+Path('VERSION').read_text().strip()+'"', '-DFM1B_USB_HOST=1', '-DFM1B_MIDI_STAMP=1',
+                    *defines, '-DBOARD=1', '-DAPP_VERSION="'+package.version()+'"', '-DFM1B_USB_HOST=1', '-DFM1B_MIDI_STAMP=1',
                     '-Iboard', '-Isrc', f'-I{OUT}', *[f'-I{p}' for p in includes],
                     '-c', OUT/'unity.c', '-o', OUT / 'unity.o'], check=True)
     subprocess.run([cc, '-target', 'pi32v2', '-mcpu=r3', '-Os', '-ffunction-sections',
@@ -214,3 +218,5 @@ if __name__ == '__main__':
         import build as platform
         artifact = package.make(platform, product, image, ota)
         subprocess.run(['node', 'tests/mflasher.mjs', artifact], check=True)
+        if args.release:
+            package.stage_release(artifact)

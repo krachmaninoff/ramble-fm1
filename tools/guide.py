@@ -5,7 +5,7 @@ from pathlib import Path
 import zlib
 
 from PIL import Image, ImageDraw, ImageFont
-from screens import frame as capture, gallery
+from screens import VERSION, frame as capture, gallery
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,7 +28,6 @@ class Sheet:
     def __init__(self, number, title, lead, footer, total=6):
         self.image = Image.new('RGB', SIZE, PAPER)
         self.draw = ImageDraw.Draw(self.image)
-        version = (ROOT / 'VERSION').read_text(encoding='ascii').strip()
         with Image.open(BUILD/'signature.png') as logo:
             alpha=logo.getchannel('A').resize((428,80),Image.Resampling.LANCZOS)
             self.image.paste(INK,(LEFT,117,LEFT+428,197),alpha)
@@ -40,7 +39,7 @@ class Sheet:
         self.text(LEFT - 6, 468, title, 203, 1080)
         self.lines(COLUMN, 352, lead, 50, 64, 3)
         self.rule(3250, 5)
-        self.text(LEFT, 3334, f'DEVELOPMENT   {version}', 43, 500)
+        self.text(LEFT, 3334, f'DEVELOPMENT   {VERSION}', 43, 500)
         self.text(RIGHT, 3334, footer, 43, 1580, anchor='rs')
 
     def text(self, x, y, string, size, width=480, anchor='ls'):

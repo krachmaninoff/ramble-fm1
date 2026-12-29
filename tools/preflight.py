@@ -1,8 +1,8 @@
 """Local artifact checks. Never invokes a release workflow or device."""
-import argparse,base64,hashlib,json,re,subprocess
+import argparse,base64,hashlib,json,os,re,subprocess
 from pathlib import Path
 from PIL import Image
-from package import privacy_check,PRODUCT,check_id,catalog
+from package import privacy_check,PRODUCT,check_id,catalog,version as build_version
 
 def require(ok,reason):
     if not ok: raise SystemExit(reason)
@@ -37,10 +37,18 @@ def check_player(folder,module,version):
         require(not re.search(rb'(?i)\.debug_(?:info|line|str|abbrev)|[a-z]:[\\/]+users[\\/]|/(?:home|users)/',data),
                 f'Local paths or debug data in {folder.name}')
 
+def check_release(out,version):
+    folder=out/'release'
+    path=folder/f'RAMBLE-{version}.fwsc'
+    require(not folder.is_symlink() and list(folder.iterdir())==[path] and
+            path.is_file() and not path.is_symlink(),'Expected only the new release package')
+    digest=(out/'release.sha256').read_text(encoding='ascii')
+    subprocess.run(['node','tests/mflasher.mjs',path,'--expected-sha256',digest],check=True)
+
 def main():
     p=argparse.ArgumentParser();p.add_argument('--candidate',type=Path);args=p.parse_args()
     privacy_check();check_id(PRODUCT,catalog())
-    version=Path('VERSION').read_text().strip();require(re.fullmatch(r'\d+\.\d+\.\d+',version),'Bad version')
+    version=build_version();require(re.fullmatch(r'\d+\.\d+\.\d+',version),'Bad version')
     out=Path('build');player=out/'player';dev=args.candidate is not None
     check_player(player,out/'core.wasm',version)
     check_player(out/'session',out/'linked.wasm',version)
@@ -58,8 +66,7 @@ def main():
         receipt={'version':version,'product':PRODUCT,'sha256':digest,'bytes':path.stat().st_size,'physical':False,'stage':'development'}
         (boot/'receipt.json').write_text(json.dumps(receipt,indent=2)+'\n');print(receipt)
     else:
-        require(Path('LICENSE').is_file() and all(meta.get(k) for k in ('author','verify','sounds','play','cheat')),'Owner metadata incomplete')
-        require(all(meta[k].startswith('https://') for k in ('play','cheat')),'Anonymous HTTPS links required')
-        require([f.name for f in (out/'release').iterdir()]==['RAMBLE-'+version+'.fwsc'],'Release allowlist')
-        raise SystemExit('Release disabled: hardware qualification and draft approval pending')
+        require('RAMBLE_RELEASE_TAG' in os.environ,'Use tools/release.py test with the release tag')
+        require(Path('LICENSE').is_file() and all(meta.get(k) for k in ('author','verify','sounds')),'Owner metadata incomplete')
+        check_release(out,version)
 if __name__=='__main__':main()

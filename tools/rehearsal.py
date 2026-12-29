@@ -1,6 +1,7 @@
 """Assemble the offline two-core rehearsal from a built linked WASM."""
 import argparse
 import base64
+import package
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,7 +16,7 @@ def build(wasm):
     font = (BUILD / 'BarlowSemiCondensed-Medium.ttf').read_bytes()
     page = (WEB / 'rehearsal.html').read_text(encoding='utf-8')
     for token, value in {
-        '@VERSION@': (ROOT/'VERSION').read_text(encoding='ascii').strip(),
+        '@VERSION@': package.version(),
         '@WASM@': base64.b64encode(data).decode('ascii'),
         '@LOGO@': base64.b64encode((BUILD/'signature.png').read_bytes()).decode('ascii'),
         '@FONT@': base64.b64encode(font).decode('ascii'),

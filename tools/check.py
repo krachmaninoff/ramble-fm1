@@ -40,7 +40,7 @@ native('arrange',*core)
 native('words',*core)
 native('slices',*core)
 native('language','src/speech.c')
-import typeface
+import package, typeface
 from PIL import Image
 from array import array
 typeface.build();core+=['src/screen.c']
@@ -92,7 +92,7 @@ with (out/'demo.rgb').open('rb') as raw:
     parts=Image.new('RGB',(720,480));
     for j,i in enumerate((584,645,710,753,805,846)):parts.paste(frame(i),(240*(j%3),240*(j//3)))
     parts.save(out/'parts.png')
-    ver=Path('VERSION').read_text().strip()
+    ver=package.version()
 # The Hub cover is a curated native VOICE capture, independent of demo edits.
 from preflight import validate
 import json

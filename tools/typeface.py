@@ -1,6 +1,7 @@
 """Precompute OFL lettering for the native black phosphor terminal."""
 import hashlib, math, urllib.request
 from pathlib import Path
+import package
 from PIL import Image,ImageFont,ImageDraw
 
 base='https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/barlowsemicondensed/'
@@ -19,7 +20,7 @@ def get(p):
     if not p.exists():p.write_bytes(raw)
 def build():
     get(face);get(license_file);get_mono()
-    data=['#define VERSION "'+Path('VERSION').read_text().strip()+'"']
+    data=['#define VERSION "'+package.version()+'"']
     for level,size in enumerate((11,14,21)):
         f=ImageFont.truetype(str(mono),size*4)
         ink=[];desc=[]

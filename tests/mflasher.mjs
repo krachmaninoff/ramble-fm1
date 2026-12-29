@@ -13,7 +13,7 @@ const {parsePackage, packageFlash, crc16, appFilesStatus, appTable, appRead, BOO
 const {identify} = await import('../build/m-flasher/web/lib/firmware.js');
 const raw = new Uint8Array(readFileSync(process.argv[2]));
 const digest = createHash('sha256').update(raw).digest('hex');
-const version = readFileSync('VERSION','utf8').trim();
+const version = process.env.RAMBLE_RELEASE_TAG?.slice(1) ?? readFileSync('VERSION','utf8').trim();
 if (process.argv.length === 3) {
     assert.equal(basename(process.argv[2]), `RAMBLE-development-${digest.slice(0,12)}.fwsc`);
 } else {

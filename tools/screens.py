@@ -1,10 +1,11 @@
 """One frame source for the film, gallery and printed player reference."""
 from pathlib import Path
 from html import escape
+import package
 from PIL import Image, ImageDraw, ImageFont
 
 BUILD=Path(__file__).resolve().parents[1]/'build'
-VERSION=(BUILD.parent/'VERSION').read_text().strip()
+VERSION=package.version()
 LENGTH={'afterimage':960,'tour':1320,'relay':1020,'demo':1260,'arrangement':720,'showcase':1620,'solo':768,
         'linked':390,'handoff':600,'band':600,'ensemble':960,'lens':225}
 
