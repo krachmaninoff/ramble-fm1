@@ -4,31 +4,48 @@ import io
 import os
 import re
 from pathlib import Path
+from platform import machine
 import subprocess
 import sys
+import tarfile
 import urllib.request
 import zipfile
 
 VERSION = '23.1.8-5'
 ASSET = f'pi32v2-llvm-{VERSION}-windows-x64.zip'
 DIGEST = '4e83aa1ee27a476dcadaeb293aaf999e3b7954d74b9c4e69ff78d6b14cb7824f'
+LINUX_ASSET = f'pi32v2-llvm-{VERSION}-linux-x64.tar.xz'
+LINUX_DIGEST = '2263abc2e20d76c1050af14a5896f8b7d9e23c957fc85d4b1e3156a434d41567'
 OUT = Path('build/target')
 
 
-def compiler():
-    if os.name != 'nt':
-        return Path(os.environ['FM1B_OPEN_TC']) / 'clang'
-    cache = OUT / ASSET
+def compiler_archive(asset, digest):
+    cache = OUT / asset
     if not cache.exists():
-        url = f'https://github.com/jvitkauskas/pi32v2-llvm/releases/download/pi32v2-{VERSION}/{ASSET}'
+        url = f'https://github.com/tidelands/pi32v2-llvm/releases/download/pi32v2-{VERSION}/{asset}'
         with urllib.request.urlopen(url, timeout=90) as response:
             data = response.read(116000000)
     else:
         data = cache.read_bytes()
-    if hashlib.sha256(data).hexdigest() != DIGEST:
+    if hashlib.sha256(data).hexdigest() != digest:
         raise SystemExit('pi32v2 compiler archive checksum mismatch')
     if not cache.exists():
         cache.write_bytes(data)
+    return data
+
+
+def compiler():
+    if os.name != 'nt':
+        if os.environ.get('FM1B_OPEN_TC'):
+            return Path(os.environ['FM1B_OPEN_TC']).expanduser() / 'clang'
+        if sys.platform != 'linux' or machine() != 'x86_64':
+            raise SystemExit('Set FM1B_OPEN_TC to the pi32v2 LLVM bin directory on this platform')
+        data = compiler_archive(LINUX_ASSET, LINUX_DIGEST)
+        with tarfile.open(fileobj=io.BytesIO(data), mode='r:xz') as archive:
+            clang, = [name for name in archive.getnames() if name.endswith('/bin/clang')]
+            archive.extractall(OUT, filter='data')
+        return OUT / clang
+    data = compiler_archive(ASSET, DIGEST)
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         clang, = [name for name in archive.namelist() if name.endswith('/bin/clang.exe')]
         archive.extractall(OUT)

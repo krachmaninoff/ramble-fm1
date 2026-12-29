@@ -2,6 +2,7 @@
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import struct
@@ -53,11 +54,14 @@ def check_id(product, listing):
 
 
 def sdk(platform):
-    root = Path('build/ac79-sdk')
+    supplied = os.environ.get('AC79_SDK')
+    root = Path(supplied).expanduser().resolve() if supplied else Path('build/ac79-sdk')
     for rel, expected in platform.SDK_SHA256.items():
         path = root / 'cpu/wl82/tools' / rel
         if path.exists():
             data = path.read_bytes()
+        elif supplied:
+            raise SystemExit(f'AC79_SDK is missing cpu/wl82/tools/{rel}')
         else:
             with urllib.request.urlopen(SDK_ROOT + rel, timeout=30) as response:
                 data = response.read(1_048_576)
