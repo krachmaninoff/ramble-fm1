@@ -190,50 +190,32 @@ Sharing a phrase allows that version and its plays to appear in the session log.
 
 ## Build locally
 
-Use Python 3.12+, `uv`, Node and Git. Run these serially from the root:
+On Windows, install Python 3.12+, `uv`, Node.js and Git. Run these commands in order from the repository root:
 
 ```text
 python tools/deps.py
 uv run tools/check.py --browser --linked --board
-python tools/video.py --linked
-uv run tools/film.py
-uv run tools/film.py --trailer
 uv run --no-project --with pillow==13.0.0 python -B tools/device.py --session
-uv run tests/boot.py build/candidates/RAMBLE-development-<digest-prefix>.fwsc
-uv run tests/boot.py build/candidates/RAMBLE-development-<digest-prefix>.fwsc --load
-uv run tests/trial_recovery.py --candidate build/candidates/RAMBLE-development-<digest-prefix>.fwsc
 ```
 
-`tools/check.py` builds C tests, audio renders, native screenshots and the standalone player. Use `--linked` for both PDFs, screen gallery and Session rehearsal. Run `uv run --no-project --with pillow==13.0.0 python -B tools/guide.py` after the linked build to regenerate print previews. Browser tests use Edge on Windows, Playwright Chromium elsewhere. Omit `--browser` to skip browser automation. Video export requires FFmpeg. `tools/deps.py` downloads pinned board sources. The development builder validates the Windows pi32v2 compiler archive, SDK inputs, loader, flash image and local M-Flasher parser. The emulator test targets Windows. Linux toolchain parity remains open.
+For the browser player, stop after the second command and open `build/player/index.html`. The last command builds the FM-1 package in `build/candidates/`.
 
-### Feature tour
+<details>
+<summary>Optional video exports and emulator checks</summary>
 
-The cheat sheet includes a visual guide to the controls. For local artwork, `uv run --no-project --with pillow==13.0.0 python -B tools/stills.py` uses the generated gallery. Use `--readme` only when intentionally refreshing the two repository illustrations. The Session panels show simulated players.
+With FFmpeg and FFprobe installed, run `uv run tools/film.py` for the feature tour or add `--trailer` for the one-minute cut. To play the score, import `build/Afterimage.rmb` under **Projects**.
 
-`uv run tools/film.py --proof` builds a storyboard, thumbnail and captions from the linked captures. Omit `--proof` to encode with FFmpeg and verify duration and chapters with FFprobe. Add `--trailer` for the one-minute cut. Keep the `.rgb`, `.pcm` and `.wav` intermediates until both exports finish. If they have been cleaned up, rerun the linked check first.
+For virtual boot, audio load and interrupted-save checks, replace `<package>` with the generated `.fwsc` path:
 
-**Play the score.** In the offline player, export unsaved work first. Open **Projects → Import file**, select `build/Afterimage.rmb`, confirm and press Play. The 120 BPM song opens with a spoken hook, brings in the bass and keys, then splits the title between two voices. The trailer continues with an instrumental variation across the screen edits.
+```text
+uv run tests/boot.py <package>
+uv run tests/boot.py <package> --load
+uv run tests/trial_recovery.py --candidate <package>
+```
 
-The longer film opens and closes with the song. Between those passages, hear speech by itself, compare four drum styles, turn a word into a pad and audition synths. The second half covers the three Orbit heads, gating, effects, Morph and a group rebake. MIDI and USB are a control reference over internal playback. Session uses simulated instruments; the full tour places the host on the left and the client on the right. The reload uses a temporary host file. Music over the closing logo is part of the film; the device boots silently.
+</details>
 
-## Test boundaries
-
-For a local 1.0 trial, run the linked board and browser suite, build with `--session`, then run both emulator modes and `tests/trial_recovery.py --candidate <package>`. Use the printed report in `python -B tools/qualify.py <package> --number 1 --recovery <results.json>` with Pillow installed. This rebuilds from isolated source and records the two-chip interruption tests, native and browser outputs, both PDFs and firmware identity. Verify with `python -B tools/verify_trial.py build/candidates/1.0.0-rc.1 --source <revision> --artifacts <clean-build-output>`.
-
-### Device trial record
-
-Record the exact firmware SHA-256, starting firmware, panel type and flash chip for each unit. Before testing, confirm that the previous installer, a verified backup and a working recovery path are available. Browser exports cover browser projects only. Use disposable projects for physical trials.
-
-1. Check both stock V15 and custom entry paths, USB identity, silent boot, skipped first input and the on-panel pass key. Run a complete first song. Check speech in the full mix, click-free transitions and display response while editing another phrase.
-2. Record three takes. Cancel a replacement. Star a source, save, wait for PROJECT SAVED and power-cycle. Check silent recall, the exact recordings, stars and arrangement. Confirm that a working-copy reset followed by Reload Save restores the last save. Record the time taken and any storage warning.
-3. Use two units without a router. Confirm the selected host, wrong-key recovery, matching digits and ready/start. Record both outputs separately. Compare the first downbeat, then each minute for 30 minutes at 60, 120 and 180 BPM under five-part load. Log timing offset, drift, clicks, missed or doubled cues, roster RTT and reconnection time. Test alternating speech, consent after edits, answers, fill, break, drop, capture, peer removal, loss, rejoin and solo continuation.
-4. Exercise USB device audio in and out, negotiated rates, MIDI transport, TRS input, powered USB host, sustain and disconnects. Check level, monitoring, note releases, role warnings and coexistence with a busy session. Verify exit to the prior installer and restore the backup. Keep failed or unavailable checks open.
-
-`build/Relay.mp4` shows the full opening, typing, speech, capture, granular freeze and stretch. `build/Band.mp4` performs the deep house starter, cues a fill, freezes a chord and rebakes DRUMS + B into A. The recovery test uses disposable virtual flash images. To check a frozen trial against its original source and outputs after a newer build, use `python tools/verify_trial.py <trial-folder> --source <commit> --artifacts <clean-build-output>`.
-
-Eight lines of up to 64 characters, sixteen rows with repeats, four pattern slots per non-voice part, three independent mono takes (two seconds each at 11,025 Hz). The four voice models synthesize English by rules; unfamiliar spellings can sound wrong. Numbers are spoken digit by digit. Grain uses up to eight overlapping windows per track. Stretch is experimental, especially on short trims. Effect returns run at 22,050 Hz. The linked recording is a packet simulation, with one instrument on each side of the stereo file.
-
-Physical installation and exit results are described above. Complete panel and flash variant coverage, preservation of other firmwares' data, USB interoperability, and multi-device radio timing have not been established.
+**Limits:** Eight 64-character phrases, 16 song rows and three two-second mono takes at 11,025 Hz. Speech reads numbers digit by digit. Stretch is experimental on short clips.
 
 ## License
 
