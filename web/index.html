@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>RAMBLE · @VERSION@</title>
+<style>
+@font-face{font-family:Barlow;src:url(data:font/ttf;base64,@FONT@) format('truetype');font-weight:500;font-display:swap}
+@font-face{font-family:Plex;src:url(data:font/ttf;base64,@MONO@) format('truetype');font-weight:500;font-display:swap}
+:root{color-scheme:dark;--ink:#000;--paper:#eff7ff;--soft:#9fc6e5;--rule:#1a3b61;--hot:#52efff;--rec:#ff866f;--mono:Plex,monospace;--gap:clamp(20px,4.4vw,70px);--snap:cubic-bezier(.15,.83,.3,1)}
+@property --scan{syntax:'<percentage>';inherits:false;initial-value:-10%}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100svh;background:var(--ink);color:var(--paper);font:500 16px/1.3 Barlow,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1200px,93vw,max(1040px,140svh));padding:clamp(18px,4.4vh,54px) 0 16px;margin:auto}
+header,footer,.row,.line,.tool{display:flex;align-items:center;gap:8px}
+header,footer{gap:16px}
+header{border-bottom:1px solid var(--rule);padding-bottom:12px}
+.wave{flex:1;min-width:0;height:32px;margin-inline:2vw;stroke:var(--rule);fill:none}
+.wave path{vector-effect:non-scaling-stroke}
+#filament{stroke:var(--hot);filter:drop-shadow(0 0 3px #368affb0)}
+.logo{width:clamp(116px,14vw,156px);display:block;fill:currentColor;animation:register .42s var(--snap)}
+small,.dial span,.master{font:500 11px/1.2 var(--mono);color:var(--soft);letter-spacing:.11em;text-transform:uppercase}
+small{border-left:1px solid var(--rule);padding-left:16px;white-space:nowrap}
+small b{color:var(--hot);font-weight:500}
+.master{display:flex;align-items:center;margin-left:auto;gap:12px}
+#meter{width:80px;height:3px;position:relative;background:var(--rule)}
+#meter:before,#tracks button:before{content:'';position:absolute;inset:0;background:var(--hot);transform:scaleX(var(--signal,0));transform-origin:left;transition:transform 240ms ease-out}
+#meter.attack:before,#tracks button.attack:before{transition-duration:32ms}
+#meter:before{height:3px}
+.tool{margin-left:8px}
+button,.dial{font:500 12px/1.2 var(--mono);letter-spacing:.045em;text-transform:uppercase;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+/* A fine rule under the resting glass closes into a frame on contact. */
+button{
+  --beam:var(--hot);--edge:var(--rule);--reach:0px;--fill:#081a3266;--line:linear-gradient(var(--edge) 0 0);
+  position:relative;flex:1;min-width:0;min-height:38px;padding:3px;color:var(--paper);cursor:pointer;touch-action:manipulation;
+  border:0;border-radius:0;
+  background:linear-gradient(100deg,transparent calc(var(--scan) - 32%),color-mix(in srgb,var(--beam) 18%,transparent) calc(var(--scan) - 1px),var(--beam) var(--scan),transparent calc(var(--scan) + 1px)),
+    var(--line) center top,var(--line) left bottom,var(--line) right bottom,var(--line) left bottom,var(--fill);
+  background-repeat:no-repeat;background-size:100% 100%,calc(2 * var(--reach)) 1px,1px calc(2 * var(--reach)),1px calc(2 * var(--reach)),100% 1px;
+  transition:background-size .22s var(--snap),background-color .15s,color .15s,border-color .15s,text-shadow .3s
+}
+button:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true],button[aria-expanded=true],button.confirm{--reach:51%;--fill:#0a2e559e;--edge:var(--beam);color:var(--beam)}
+button.confirm{--beam:var(--rec);--fill:#230a06}
+.tool button,footer button{flex:none;min-height:32px;padding-inline:13px;font-size:11px;letter-spacing:.1em;--edge:transparent;--fill:transparent}
+.tool button+button,footer button+button{border-left:1px solid var(--rule)}
+:is(.tool,footer) button:not([aria-expanded=true]){color:var(--soft)}
+footer [data-a="28"]{margin-left:8px}
+.surface{display:grid;grid-template-columns:min(48%,max(492px,61svh)) minmax(0,1fr);gap:var(--gap);margin:clamp(20px,4vh,44px) 0;align-items:start}
+.monitor{position:relative;padding:6px;align-self:start;box-shadow:0 0 44px #186aff1c;outline:1px solid var(--rule)}
+.monitor canvas{filter:drop-shadow(0 0 2px #43bcff24)}
+canvas{display:block;width:100%;height:auto;background:black;image-rendering:pixelated;touch-action:pan-y}
+.deck{min-width:0;align-self:stretch;display:flex;flex-direction:column;gap:clamp(12px,1.8vh,19px);container-type:inline-size;padding-block:4px}
+.transport{display:grid;grid-template-columns:1.42fr 1.42fr 1fr 1fr;align-items:stretch}
+.transport button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:clamp(44px,6.6vh,56px);font-size:12px;letter-spacing:.08em}
+#play,#rec{font-size:13px;--reach:51%}
+#play{--edge:var(--hot);--fill:#09213e;color:var(--hot)}
+#play[aria-pressed=true],#keys.pitch button.down{--fill:var(--hot);--edge:var(--hot);color:black}
+#rec{--beam:var(--rec)}
+#rec[aria-pressed=true]{--fill:#250b08;--edge:var(--rec);color:var(--rec)}
+#play:before,#rec:before{content:'';display:inline-block;width:10px;height:10px;background:currentColor;flex:none}
+#play[aria-pressed=false]:before{clip-path:polygon(5% 0,100% 50%,5% 100%)}
+#play[aria-pressed=true]:after{content:'';position:absolute;inset:auto 0 3px;height:4px;background:linear-gradient(90deg,black 0 100%) calc(var(--step) * 100% / 15) bottom/6.25% 100% no-repeat,repeating-linear-gradient(90deg,#0007 0 1px,transparent 1px 6.25%) bottom/100% 2px no-repeat}
+#rec:before{border-radius:50%;background:transparent;outline:1px solid currentColor;outline-offset:-1px}
+#rec[aria-pressed=true]:before{background:var(--rec);box-shadow:0 0 10px var(--rec)}
+#play.speaking:after{display:none}
+#scope svg,#home:before{display:block;width:17px;height:11px;flex:none}
+#home:before{content:'';background:currentColor;clip-path:polygon(0 50%,30% 5%,30% 43%,85% 43%,85% 0,92% 0,92% 56%,30% 56%,30% 95%)}
+#scope[aria-pressed=true] svg{stroke-dasharray:70;animation:trace .35s ease-out}
+#tracks button{font-size:14px;min-height:46px;padding:6px 0 8px;letter-spacing:.09em;border:0;--reach:0px;--fill:#0d213d4a}
+#tracks .row{position:relative;gap:0}
+#tracks .row:before{content:'';position:absolute;bottom:-3px;left:2%;width:16%;height:2px;background:var(--hot);transform:translateX(calc(var(--active,0) * 125%));transition:transform .19s var(--snap)}
+#tracks button[aria-pressed=true],#keys.beat button[aria-pressed=true]{--fill:var(--paper);--edge:var(--paper);color:black}
+#tracks button:after,#tracks button:before{content:'';position:absolute;inset:auto 0 0;height:2px}
+#tracks button:before{z-index:1;box-shadow:0 0 6px var(--beam);background:var(--beam)}
+#tracks button.filled span:after,#tracks button.recording span:after{content:'';position:absolute;top:5px;right:5px;width:3px;height:3px;background:currentColor}
+#tracks button.recording{--beam:var(--rec);--fill:#250b08;color:var(--rec)}
+#tracks button.recording[aria-pressed=true]{--fill:var(--rec);color:black}
+#tracks button span:not(:empty){display:block;font-size:11px;letter-spacing:.03em;line-height:1.2}
+#tracks button.paused span:before{content:'';display:inline-block;width:3px;height:.75em;border-inline:2px solid currentColor;margin-right:4px}
+#pages{gap:4px;border-bottom:1px solid var(--rule);padding-bottom:6px}
+#pages button{font-size:12px;min-height:38px;letter-spacing:.03em}
+#pages button:not([aria-pressed=true],[aria-expanded=true]){--edge:transparent;--fill:transparent}
+#pages #edit:enabled:not([aria-pressed=true]){color:var(--hot);--fill:#0b325a73}
+#pages button[aria-pressed=true]:after,#pages button[aria-expanded=true]:after{content:'';position:absolute;inset:auto 25% 0;height:1px;background:var(--hot);box-shadow:0 0 8px var(--hot);animation:land .24s var(--snap)}
+#pages #phrases{flex:1.35}
+#pages #seq{flex:.85}
+@container(min-width:450px){#pages #edit,#pages #seq{margin-left:7px}}
+.song #pages #edit{flex:1.95}
+.song #browse .line,.song #browse #algo{flex:1;padding-inline:0}
+#patterns button.live:after{content:'';position:absolute;inset:auto 10% 1px;height:3px;background:var(--hot);box-shadow:0 0 6px #459fff77}
+#patterns #euclid,#patterns #morph{flex:1.28}
+#morphValue{flex:0 0 72px;text-align:center;padding:5px 0;border-bottom:1px solid var(--rule);position:relative}
+#morphValue:after{content:'';position:absolute;bottom:-1px;left:var(--pos);width:3px;height:3px;background:var(--hot);transform:translateX(-50%)}
+#runner .capture{flex:1.28}
+#register span{flex:1;text-align:center;white-space:nowrap;font-size:12px}
+#runner button{letter-spacing:.015em}
+#runner #register button{flex:none}
+#algo.scale{flex:1.25}
+#tone{flex:1.2;min-width:0;background:#071529;border:1px solid var(--rule);padding:3px;color:var(--hot);font:500 11px var(--mono);text-transform:uppercase;cursor:pointer}
+:where(#actions) .row:not([hidden])~.row{margin-top:10px}
+.line{flex:1.65;min-width:0;gap:0;align-self:stretch;background:#071529}
+.line button{flex:none;width:40px;font:500 18px/1 var(--mono);align-self:stretch;--reach:51%;--edge:var(--rule);--fill:black}
+.line span,.line output,#laneInfo{flex:1;text-align:center;font:500 12px/1.2 var(--mono);letter-spacing:.035em;text-transform:uppercase}
+.line span,.line output,#morphValue{color:var(--hot);margin:auto;padding-inline:6px;font-family:var(--mono)}
+.line span,.line output{flex:0 1 auto}
+#algo:not([aria-pressed=true]),#sel{--edge:#407bac;--reach:51%}
+#laneInfo{justify-content:space-between;min-height:30px;text-align:left}
+#timing{color:var(--soft)}
+.lane #arrange{float:right;width:23%;margin-top:10px}
+.lane #laneInfo{float:left;width:74%;min-height:40px;margin-top:10px}
+.lane #sample{clear:both;padding-top:10px}
+#knobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding-top:clamp(8px,1.6vh,18px);margin-top:auto;border-top:1px solid var(--rule)}
+#actions{margin-block:auto}
+.deck:not(.writing):not(.lane) #knobs{margin-top:0}
+.dial{text-align:center;cursor:ns-resize;touch-action:none;position:relative;line-height:1}
+.dial i{display:block;position:relative;margin:0 auto 4px;width:min(96%,14svh,120px);font-style:normal;container-type:inline-size}
+.dial svg{display:block;width:100%;fill:none;stroke:var(--rule);stroke-width:1.3;overflow:visible}
+.dial .sweep,.dial .tail{stroke:var(--hot);stroke-width:1.7;stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--phase));transition:stroke-dashoffset .07s linear}
+.dial .tail{stroke-width:5;opacity:.12;transition-duration:.26s;transition-timing-function:ease-out}
+.dial .cursor{transform-origin:60px 60px;transform:rotate(calc(270deg * var(--phase) - 135deg));stroke:var(--paper);stroke-width:2;transition:transform .07s linear}
+.dial span:before{content:var(--key);color:#7199be;margin-right:6px;letter-spacing:0}
+.dial output{position:absolute;inset:0;display:grid;place-items:center;white-space:nowrap;font:500 min(20cqw,23px)/1 var(--mono);letter-spacing:0;transition:color .26s,text-shadow .32s}
+.dial output.medium{font-size:min(16cqw,17px)}.dial output.long{font-size:min(12cqw,14px)}
+.dial:is(.turn,.grip,:focus-visible) output{color:var(--hot);text-shadow:0 0 12px #3fa6ff93;transition-duration:30ms}
+.dial:is(.grip,.turn) .sweep{filter:drop-shadow(0 0 3px var(--hot));stroke-width:2.6}
+#keys{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
+#keys:empty{display:none}
+#keys.beat{grid-template-columns:repeat(8,1fr)}
+#keys.beat button:nth-child(4n+1){border-left:2px solid var(--rule)}
+#keys.beat button[aria-pressed=true].now:before{background:#103c78}
+#keys.beat button:before{content:'';position:absolute;inset:auto 10% 1px;height:3px;background:var(--hot);opacity:0;transition:opacity .16s ease-out}
+#keys.beat button.now:before{opacity:1;transition-duration:0s;animation:land .09s var(--snap);box-shadow:0 0 6px #459fff77}
+#keys.beat button:not([data-pitch='']):after{content:attr(data-pitch);display:block;font-size:12px;line-height:1}
+#keys button{font:500 14px/1 var(--mono);padding-inline:0}
+#keys.pitch button:after{content:attr(data-key);display:block;font-size:10px;margin-top:5px;opacity:.8}
+#keys button:not([aria-pressed=true]){--edge:var(--rule)}
+#keys.pitch button{touch-action:none;min-height:44px}
+#keys.letters button:last-child:before{content:'';display:block;margin:auto;width:45%;height:5px;border:solid currentColor;border-width:0 2px 2px}
+#words{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,36px);gap:4px;position:relative;color:var(--soft);font:500 12px/1.3 var(--mono)}
+#words:empty:after{content:'No matches';grid-column:1/-1;align-self:center;text-align:center}
+#words button{min-height:0;letter-spacing:.01em;padding:0 2px 0 15px;--fill:#0b244370;--edge:#326698;font-size:clamp(10px,2.8cqw,14px)}
+#words button:before{content:attr(data-rank);position:absolute;left:5px;top:50%;transform:translateY(-50%);font-size:10px;opacity:.7}
+#words [aria-current]{--edge:var(--hot);--fill:var(--hot);color:black;box-shadow:0 0 14px #459fff26}
+/* Keep the keys and all nine choices in reach. Same knobs, linear scales. */
+.writing #knobs{padding:0;border:0;order:1}
+.writing .dial{display:flex;flex-direction:column-reverse;gap:4px;padding-block:3px 7px}
+.writing .dial i{width:100%;margin:0}
+.writing .dial i:after,.writing .dial svg{display:none}
+.writing .dial output{position:static;font-size:15px}
+footer{border-top:1px solid var(--rule);padding-top:12px;color:var(--soft)}
+#hint{flex:1;font:500 12px/1.5 var(--mono);letter-spacing:.015em;display:flex;align-items:baseline;gap:10px}
+#hint:before{content:'>';color:var(--hot);font:500 16px/1 var(--mono)}
+aside{border-top:1px solid var(--rule);margin-top:12px;padding:12px 0;color:var(--soft);line-height:1.5}
+aside p{max-width:79ch;margin:8px 0}
+aside .row{max-width:540px}
+strong,#question{color:var(--paper);font-weight:500}
+#status{color:var(--hot);font-size:16px}
+#question{margin:12px 0}
+input{accent-color:var(--hot)}
+@media(hover:hover){button:enabled:hover{--edge:var(--beam)!important;--reach:51%!important;text-shadow:0 0 9px currentColor}.dial:hover span{color:var(--hot)}}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+button:focus-visible{outline-offset:-3px;outline-color:currentColor}
+button:enabled:active{background-color:var(--beam);color:black!important;transition-duration:0s}
+@keyframes land{from{transform:scaleX(.18)}to{transform:scaleX(1)}}
+@keyframes trace{from{stroke-dashoffset:70}to{stroke-dashoffset:0}}
+@keyframes register{0%{clip-path:inset(0 95% 0 0)}62%{clip-path:inset(0 10% 0 0);transform:translateX(0)}70%{transform:translateX(3px)}100%{clip-path:inset(0);transform:none}}
+@keyframes seat{from{opacity:.6;clip-path:inset(0 0 85%)}to{opacity:1;clip-path:inset(0)}}
+#actions .row:not([hidden]),#keys:not(:empty),aside:not([hidden]){animation:seat .16s var(--snap)}
+.transport,#tracks,#pages,#knobs{animation:seat .26s var(--snap) backwards}
+#tracks{animation-delay:40ms}#pages{animation-delay:80ms}#knobs{animation-delay:120ms}
+@container(max-width:470px){
+  button,.line span,.line output,#laneInfo,#pages button,#register span{font-size:11px;letter-spacing:.01em;padding-inline:2px}
+  .row{gap:5px}.line button{width:35px}
+  .transport button{gap:5px}#play,#rec{font-size:12px}
+  .dial span{letter-spacing:.03em;font-size:10px}#tracks button{letter-spacing:.03em}
+  #morphValue{flex-basis:60px;font-size:11px;padding-inline:0}
+}
+@container(max-width:380px){
+  .line button{width:30px}#selection,#pages button,.line output,#laneInfo,#register span{font-size:10px}.row,#pages{gap:4px}
+  .transport button{flex-direction:column;gap:5px}#play,#scope,#home,#rec{font-size:11px}
+  #scope svg,#home:before{height:10px}
+  #typing button:nth-child(-n+2){flex:.7}#pages #phrases{flex:1.55}.song #pages #edit{flex:2.25}
+  #silence button,#runner button,#patterns button{font-size:10px}
+}
+@container(max-width:330px){
+  .row,#pages{gap:3px}#pages button{font-size:10px;letter-spacing:0}.dial span{letter-spacing:0}
+  #morphValue{flex-basis:48px}.line button{width:28px}#keys button{font-size:12px}
+  #typing button,#browse button:not(.line button),#arrange button,#rec{font-size:10px}
+  #pages #phrases{flex:1.7}#pages #fx{flex:.75}
+  #words button{letter-spacing:0;padding-left:13px}#words button:before{left:3px}
+  #runner button,#patterns button,#silence button{font:500 10px/1.1 var(--mono);letter-spacing:0}
+}
+@media(max-width:980px),(max-height:740px){
+  .deck{gap:11px}footer{gap:7px}.surface{margin-block:18px}header{padding-bottom:10px}
+}
+@media(max-width:750px){
+  main{width:min(94vw,480px);padding:10px 0}
+  header{gap:8px;padding-bottom:8px}small{display:none}.master{font-size:0;gap:0}#meter{width:40px;height:7px}.tool{margin-left:0;gap:5px}.wave{margin:0}
+  .surface{display:block;margin:10px 0}.monitor{width:min(100%,max(252px,100svh - 532px));margin:0 auto 12px}
+  button,#pages button{min-height:35px}.deck{gap:9px;padding-block:0}#tracks button{min-height:42px;font-size:12px}
+  .surface:has(.writing) .monitor{width:min(100%,max(252px,100svh - 560px));margin-bottom:8px}
+  .deck.writing{gap:7px}.writing .transport button{min-height:44px}
+  #words{grid-template-rows:repeat(3,34px);gap:3px}
+  :where(#actions) .row:not([hidden])~.row{margin-top:7px}
+  #knobs{padding-top:8px;gap:4px;order:1}.dial i{width:min(100%,11svh);margin-bottom:2px}
+  .tool button,footer button{padding-inline:7px;font-size:11px}
+  footer{flex-wrap:wrap;padding-top:8px;gap:8px;justify-content:space-between}#hint{flex-basis:100%;font-size:11px}
+  #keys{gap:5px 3px}#keys button{min-height:36px}
+  .lane #laneInfo,.lane #arrange{position:static;margin-top:6px}
+  .lane #laneInfo{gap:4px;line-height:1.15}
+  .lane #sample{padding-top:0}
+  .dial span:before{display:none}
+  .transport button{min-height:44px}
+  .deck:has(#keys:not(:empty)) #knobs{padding-top:6px}
+  .deck:has(#keys:not(:empty)):not(.writing) .dial i{width:min(100%,10svh);margin-bottom:0}
+}
+@media(max-width:355px){.logo{width:104px}#meter{width:28px}.tool button{padding-inline:5px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+.reduce *,.reduce *:before,.reduce *:after{transition:none!important;animation:none!important}
+.dial.choice svg,.dial.choice i:after{display:none}
+.dial.choice i{display:grid;place-items:center;aspect-ratio:1}
+.dial.choice output{white-space:normal;line-height:1.35;color:var(--hot);padding:3px}
+.dial.choice output:before,.dial.choice output:after{content:'';position:absolute;left:calc(50% - 3px);width:6px;height:6px;border:solid #46749e;border-width:1px 0 0 1px;transition:transform .15s var(--snap)}
+.dial.choice output:before{top:13%;transform:rotate(45deg)}.dial.choice output:after{bottom:13%;transform:rotate(225deg)}
+.dial.choice.turn output:before{transform:translateY(-3px) rotate(45deg)}.dial.choice.turn output:after{transform:translateY(3px) rotate(225deg)}
+@media(min-width:751px){
+  .deck.writing,.deck.lane,.deck.song,.deck:has(#keys:not(:empty)){gap:11px}
+  .deck:has(#keys:not(:empty)) .dial i{max-width:92px}
+  .deck:has(#keys:not(:empty)) #knobs{padding-top:9px}
+  #tracks button[aria-pressed=true]{--fill:#0a284a;color:var(--hot);--edge:transparent}
+  #keys.pitch button{min-height:62px}
+  #words button{border:0;--edge:transparent}
+}
+#tracks button:not([aria-pressed=true]),#pages button:not([aria-pressed=true]){--fill:transparent;--edge:transparent;color:var(--soft)}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:10;background:repeating-linear-gradient(0deg,#00000021 0 1px,transparent 1px 3px)}
+</style>
+<main>
+  <header>
+    <img class="logo" alt="RAMBLE" src="data:image/png;base64,@LOGO@">
+    <small><b>FM-1</b> &nbsp; @VERSION@</small>
+    <svg class="wave" viewBox="0 0 192 32" preserveAspectRatio="none" aria-hidden="true"><path d="M0 16H192"/><path id="filament"/></svg>
+    <div class="master">Out<div id="meter" title="Audio output peak"></div></div>
+    <div class="tool"><button id="save">Save</button><button aria-controls="backup" aria-expanded="false">Projects</button></div>
+  </header>
+  <div class="surface">
+    <div class="monitor"><canvas width="240" height="240" aria-label="RAMBLE native screen"></canvas></div>
+    <div class="deck">
+      <div class="row transport">
+        <button id="play" data-a="1" aria-pressed="false">Play</button>
+        <button id="rec" data-a="10">Rec</button>
+        <button id="scope" data-a="62" aria-pressed="false" title="Master scope · OCT+ EDIT"><svg viewBox="0 0 24 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M0 7H4L7 2L11 12L15 2L18 7H24"/></svg>Scope</button>
+        <button id="home" data-a="11">Home</button>
+      </div>
+      <div id="tracks" role="group" aria-label="Track"><div class="row">
+        <button data-a="13,0">Voice<span></span></button><button data-a="13,1">Drums<span></span></button>
+        <button data-a="13,2">A<span></span></button><button data-a="13,3">B<span></span></button><button data-a="13,4">C<span></span></button>
+      </div></div>
+      <div class="row" id="pages">
+        <button id="phrases" data-a="37">Phrases</button><button id="song" data-a="23">Song</button>
+        <button id="edit" data-a="2">Edit</button><button id="grid" data-a="12">Grid</button>
+        <button id="seq" aria-expanded="false" title="Sequencers, envelope and Morph">Seq</button>
+        <button id="mix" data-a="32">Mix</button><button id="fx" data-a="33">FX</button>
+      </div>
+      <div id="actions">
+        <div class="row" id="patterns" hidden>
+          <button id="gate" data-a="48">Gate</button><button id="euclid" data-a="44">Euclid</button>
+          <button id="orbit" data-a="45">Orbit</button><button id="env" data-a="46">Env</button><button id="arp" data-a="47">Arp</button>
+          <button id="morph" data-a="53">Morph</button>
+        </div>
+        <div class="row" id="browse">
+          <div class="line"><button data-a="5,-1" aria-label="Select previous">−</button><span id="selection"></span><button data-a="5,1" aria-label="Select next">+</button></div>
+          <span id="morphValue" hidden></span>
+          <button id="sel" data-a="6" hidden>Sel</button><button id="algo" data-a="4,1">Voice +</button>
+          <button id="sounds" data-a="65" title="Local sources · OCT+ ARP">Sounds</button>
+          <select id="tone" hidden aria-label="Synth voice"></select>
+          <button id="solo" data-a="34" hidden>Solo</button><button id="option" hidden></button>
+        </div>
+        <div class="row" id="audition" hidden>
+          <button id="favorite" data-a="66">Star</button><button data-a="67">Random</button>
+          <button id="cueDetail">More</button>
+        </div>
+        <div class="row" id="assign" hidden>
+          <div class="line"><button data-a="14,-1" aria-label="Previous assignment">−</button><output id="reference"></output><button data-a="14,1" aria-label="Next assignment">+</button></div>
+          <div class="line"><button data-a="60,-1" aria-label="Decrease offset">−</button><output id="offset" title="Leading sixteenths of silence"></output><button data-a="60,1" aria-label="Increase offset">+</button></div>
+        </div>
+        <div class="row" id="silence" hidden>
+          <button id="pauseCell" data-a="57"></button><button id="pauseRow" data-a="58"></button>
+          <button id="insert" data-a="59" title="Insert a silent row before this one">Insert silence</button>
+        </div>
+        <div class="row" id="laneInfo" hidden>
+          <span id="target"></span><span id="timing"></span>
+        </div>
+        <div class="row" id="arrange" hidden>
+          <button id="queue" data-a="41">Queue</button><button id="loop" data-a="42">Loop</button>
+          <button id="copy" data-a="38">Copy</button><button id="clear" data-a="40">Clear</button><button id="undo" data-a="39">Undo</button>
+        </div>
+        <div class="row" id="runner" hidden>
+          <button id="activate" data-a="49">Enable</button>
+          <button class="capture" data-a="54" hidden>Capture A</button><button class="capture" data-a="55" hidden>Capture B</button>
+          <button id="hold" data-a="56" hidden>Hold</button>
+          <button id="rest" data-a="6">Rest</button><button id="latch" data-a="51">Clear hold</button>
+          <div class="line" id="register"><button aria-label="Lower note range">−</button><span></span><button aria-label="Raise note range">+</button></div>
+        </div>
+        <div class="row" id="sample" hidden>
+          <div class="line" id="slice"><button data-a="4,-1" aria-label="Previous slice">−</button><span id="cut"></span><button data-a="4,1" aria-label="Next slice">+</button></div>
+          <button id="flow" data-a="52" hidden>Flow</button><button id="bake" data-a="29">Bake</button><button id="steps" data-a="31">Steps</button>
+        </div>
+        <div class="row" id="typing" hidden>
+          <button data-a="8,-1" aria-label="Move caret left">←</button><button data-a="8,1" aria-label="Move caret right">→</button>
+          <button data-a="7">Erase</button><button data-a="43">Delete</button><button data-a="39">Undo</button><button data-a="3,1" title="Next phrase">Line +</button>
+        </div>
+        <div class="row" id="confirm" hidden><button data-a="27">Cancel</button><button class="confirm" id="proceed"></button></div>
+      </div>
+      <div id="words" role="group" aria-label="Suggestions · Alt plus number inserts a word" hidden></div>
+      <div id="knobs"></div>
+      <div id="keys"></div>
+    </div>
+  </div>
+  <footer>
+    <span id="hint" role="status">Starting RAMBLE…</span>
+    <button aria-controls="session" aria-expanded="false">Session</button>
+    <button aria-controls="guide" aria-expanded="false">Guide</button>
+    <button data-a="28">Panic</button>
+  </footer>
+  <aside id="backup" hidden>
+    <div class="row"><button id="manage" data-a="68">Edit working project</button></div>
+    <p>Stop playback and select a track first. Clear a take, steps, Orbit or an instrument, start empty or load the two-line example. Select Apply and confirm to change the working copy. Save separately.</p>
+    <p><strong>Starter songs</strong> · Choose an eight-bar arrangement, confirm, then press Play.</p>
+    <div id="examples" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:4px"></div>
+    <p><strong>Save</strong> keeps the project and takes in this browser. Reopen this same page for silent recall. Export a file before clearing browser data or moving the player.</p>
+    <div class="row"><button id="export">Export .rmb</button><button id="import">Import file</button><button id="restore">Reload save</button></div>
+    <input id="file" type="file" accept=".rmb,application/octet-stream" hidden>
+    <div id="question" hidden><p></p><div class="row"><button id="cancel">Cancel</button><button id="apply">Restore</button></div></div>
+    <p id="status" role="status"></p>
+  </aside>
+  <aside id="session" hidden>
+    <strong>Session Log · one host, multiple clients</strong>
+    <p>Share a phrase to credit its creator. When a shared line sounds, the log credits the player and the original creator. Copy puts a line in a free local slot. Assign it in Song to play it; edited words stay private until you share again.</p>
+    <p><a style="color:var(--hot)" href="../session/index.html" target="_blank" rel="noopener">Open two-player rehearsal</a> to try a host and client locally. The browser simulates the link.</p>
+  </aside>
+  <aside id="guide" hidden>
+    <p><strong>Drums</strong> K2 picks a style, K3 writes a part and K4 changes kits. These edits affect every use of the pattern. Fill adds a one-shot ending during playback. Rec drums records the dry beat.</p>
+    <p><strong>Synth bank</strong> On A, B or C, select Synth after Stretch. More opens voice, play mode, chord and motion cycle. Choose Pad for sustain, Loop for rhythmic movement. Play a note, then Freeze. Steps K3 writes a bass, keys or pad part. K4 changes its voice. In Song, edit a pattern to arrange these parts.</p>
+    <label><input id="motion" type="checkbox"> Reduce motion</label>
+    <p><strong>Speak</strong> previews the selected line once. On Voice press SEL on the FM-1. While typing or in the character grid, press PLAY or Enter. Tap again to stop the line. An existing beat keeps running. Exit editing to start or stop the song with Play. Escape returns home. Drag knobs up or right, scroll, or focus and use the arrow keys. Shift for fine drag. Panic cuts the sound and cancels recording.</p>
+    <p><strong>Scope</strong> shows the stereo master. Its ring settles between hits. Back returns to the same controls. On the panel, press OCT+ and EDIT together, then HOME to return. The twisting strands on a track follow its live signal. A sampler’s outer outline shows the stored take.</p>
+    <p><strong>Phrases</strong> selects a line to loop. Edit to type. Tap a suggested word or press Alt + its number to insert at the caret. ↑ ↓ or − / + cycle suggestions; Tab accepts the highlight. ← → move the caret. Done returns to the previous page. Queue toggles a launch on the next bar or next start.</p>
+    <p><strong>Grid</strong> shows four rows of up to twelve characters. Use K1 or ← → to select a character, K2 or ↑ ↓ to change rows. SEL inserts it. SPACE is last on row 4, after the semicolon. Grid returns to text.</p>
+    <p><strong>Song</strong> starts playback at the selected row. Choose a row with − / +, then tap Voice, Drums, A, B or C. K1 assigns a phrase or one of four patterns per instrument. K2 sets the song length, K3 the tempo and K4 the number of passes through this row. Queue jumps at the next bar. Loop repeats the song.</p>
+    <p><strong>Pause</strong> silences one cell without losing its part. Pause row covers all five, keeping individual pauses intact. Insert silence adds a silent bar before this row. Set Offset to delay a part by up to 15 sixteenths within the bar. Row settings take effect on the next pass; effect tails can ring out.</p>
+    <p><strong>Edit</strong> changes a shared line or pattern everywhere it appears. Copy first for a variation on this row only. In the pattern editor choose a drum or pitch, then tap steps. Done returns to the row. Pattern 01 is the regular track pattern. Use steps switches from a sequence engine to the written notes. Clear in Song removes just the phrase assignment; Clear in Phrases resets the shared line. Undo covers eight recent edits.</p>
+    <p><strong>Rec</strong> captures up to two seconds of clean voice during playback. Pick A, B or C to target a take. Press Rec again to finish or Home to cancel. Choose an engine with − / +, then SEL to hear. Bake records a running part into another take.</p>
+    <p><strong>Slice</strong> chooses the whole take, a word or a cut for playing and step entry. In Clip, More opens fine trim, fade, autoplay and auto gain. In Grain, More opens scan, blend, interval and shared quality. In Stretch, K2 sets Auto, Eco or High for this track only.</p>
+    <p><strong>Seq</strong> opens pattern pages. Enable turns on the selected pattern; Back returns to the track without stopping it. Gate shapes speech with sixteen steps. An empty gate lets the voice through. Euclid works on voice, each drum lane and A–C. Detail opens tempo and instrument pitch controls.</p>
+    <p><strong>Seq → Morph</strong> selects a track and destination with the track buttons and − / +. Turn K1 and K2 to set A and B, or capture the current value. Enable moves between them during playback. K3 sets round-trip time and K4 the curve. Hold freezes the motion. In Detail, K3 positions it manually and K4 switches Hold on or off.</p>
+    <p><strong>Orbit</strong> shares one note row across A–C. Select a step, enter a pitch or press Rest. Enable each head separately. Detail sets length, tempo, swing and start. Env shapes sequenced notes. Grain’s Flow plays continuously during transport.</p>
+    <p><strong>Arp</strong> plays held notes on an enabled part. Hold two pads or use A S D F G H J K L. K4 latches the chord; Clear hold releases it. Use the range buttons to reach ±24 semitones. Select a recorded take, Synth or Chime before playing.</p>
+    <p><strong>Rebake</strong> with Mix → Sources. The focused channel starts included. Pick a track and tap Add or Remove. K1 selects a destination outside the group. Rebake prints the selected strips before shared effects. Check the destination before confirming a replacement.</p>
+    <p><strong>Resample</strong> with Mix → Rec. Mix includes effect returns; Dry voice adds direct speech. Choose a track to mute or solo. Press FX repeatedly for filter, delay and plate. More opens secondary controls.</p>
+  </aside>
+</main>
+<script type="text/plain" id="worker">@WORKER@</script>
+<script type="text/plain" id="pump">@PUMP@</script>
+<script>const payload='@WASM@';
+@MAIN@
+</script>
+</html>

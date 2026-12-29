@@ -1,0 +1,14 @@
+/build/
+/.ramble-local/
+/AGENTS.md
+/RAMBLE_MASTER_PROMPT.md
+RAMBLE-visual-feedback*.json
+*.rmb
+*.fwsc
+!/firmware/RAMBLE-1.0.0.fwsc
+*.pdb
+*.exe
+*.pyc
+__pycache__/
+node_modules/
+.env*

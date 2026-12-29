@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' data:; worker-src blob: data:; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'">
+<title>RAMBLE · Session Log rehearsal · @VERSION@</title>
+<!-- @OFL@ -->
+<style>
+@font-face{font-family:Barlow;src:url(data:font/ttf;base64,@FONT@) format('truetype');font-weight:500}
+@font-face{font-family:Plex;src:url(data:font/ttf;base64,@MONO@) format('truetype');font-weight:500;font-display:swap}
+:root{color-scheme:dark;--hot:#52efff;--paper:#eff7ff;--soft:#9fc6e5;--rule:#1a3b61;--rec:#ff866f;--mono:Plex,monospace;--snap:cubic-bezier(.15,.83,.3,1)}
+@property --scan{syntax:'<percentage>';inherits:false;initial-value:-10%}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#000;color:var(--paper);font:500 16px/1.35 Barlow,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1200px,94%);margin:clamp(12px,2.4vh,30px) auto}
+header,.row,.rail,h2{display:flex;align-items:center;gap:6px}
+header,.rail,h2{justify-content:space-between}
+header{border-bottom:1px solid var(--rule);padding-bottom:14px;gap:16px}
+h1,h2,p{margin:0;font-weight:500}
+h1{font-size:26px;letter-spacing:.065em;display:flex;align-items:center}
+.logo{width:clamp(120px,16vw,164px);fill:currentColor}
+h1 span{margin-left:12px;font:500 12px/1.1 var(--mono);letter-spacing:.11em;color:var(--hot)}
+small,h2,.credit,#link{font:500 11px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--soft)}
+h2{color:var(--paper);font-size:14px;margin:12px 0}
+.line,.count{font-family:var(--mono)}
+#rig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,4vw,60px);margin:14px auto 0;max-width:1060px}
+#rig[data-size="3"]{grid-template-columns:repeat(3,minmax(0,1fr));max-width:none;gap:28px}
+@media(min-width:1200px){#rig[data-size="4"]{grid-template-columns:repeat(4,minmax(0,1fr));max-width:none;gap:24px}}
+#tabs{display:none}
+section{min-width:0;container-type:inline-size}
+section h2:before{content:'';width:6px;height:6px;transform:rotate(45deg);background:var(--rule);transition:background .3s,box-shadow .3s}
+section.speaking h2:before{background:var(--hot);box-shadow:0 0 10px var(--hot);transition-duration:32ms}
+section.lost .status,.prompt span{color:var(--rec)}
+#tabs button.speaking:after{content:'';position:absolute;inset:auto 10% 1px;height:2px;background:var(--hot);box-shadow:0 0 8px var(--hot)}
+h2 span{margin-right:auto}
+section .status{color:var(--soft);font-size:11px;letter-spacing:.02em}
+section .status.active,#link strong{color:var(--hot);font-weight:500}
+#link{display:flex;flex-wrap:wrap;gap:4px 16px}
+#network:before{content:'';display:inline-block;width:12px;height:6px;border-inline:2px solid currentColor;background:linear-gradient(currentColor 0 0) center/100% 1px no-repeat;margin-right:8px}
+#network.linked{color:var(--hot)}#network.lost{color:var(--rec)}#network.lost:before{background:none}
+.signal{position:relative;height:5px;overflow:hidden;background:linear-gradient(90deg,var(--rule) 1px,transparent 1px) left bottom/6.25% 3px repeat-x}
+.signal:before,.signal:after{content:'';position:absolute;left:0;background:var(--hot)}
+.signal:before{top:0;width:100%;height:1px;transform-origin:left;transform:scaleX(var(--level));transition:transform 80ms ease-out}
+.signal:after{bottom:0;height:3px;width:6.25%;transform:translateX(calc(100% * var(--step,-1)));transition:transform 55ms ease-out}
+.monitor-frame{position:relative;width:min(100%,max(252px,49svh));margin:16px auto;padding:6px;outline:1px solid var(--rule);box-shadow:0 0 60px #186aff1c;transition:outline-color .28s}
+.speaking .monitor-frame{outline-color:#448fc2;transition-duration:.08s}
+canvas{display:block;width:100%;image-rendering:pixelated;filter:drop-shadow(0 0 2px #43bcff24)}
+.trade .row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+.handoff{font:500 12px/1.3 var(--mono);color:var(--hot)}
+.row,.rail{margin:11px 0}
+.rail{margin-top:14px}
+.credit{letter-spacing:.015em;font-size:11px}
+.count{white-space:nowrap;letter-spacing:0}
+.speaking h2 small{color:var(--hot);text-shadow:0 0 10px #459fff70}
+h2 small{transition:color .12s,text-shadow .18s}
+button,input{font:500 12px/1.2 var(--mono);color:inherit;border:0;border-radius:0;min-width:0;padding:4px;min-height:35px}
+button{
+  --reach:0px;--edge:var(--rule);--line:linear-gradient(var(--edge) 0 0);--fill:#081a3266;
+  flex:1;position:relative;letter-spacing:.045em;text-transform:uppercase;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent;
+  background:linear-gradient(100deg,transparent calc(var(--scan) - 32%),#52efff2e calc(var(--scan) - 1px),var(--hot) var(--scan),transparent calc(var(--scan) + 1px)),
+    var(--line) center top,var(--line) left bottom,var(--line) right bottom,var(--line) left bottom,var(--fill);
+  background-repeat:no-repeat;background-size:100% 100%,calc(2 * var(--reach)) 1px,1px calc(2 * var(--reach)),1px calc(2 * var(--reach)),100% 1px;
+  transition:background-size .22s var(--snap),background-color .15s,color .15s,border-color .15s,text-shadow .3s
+}
+button:disabled{opacity:.42;cursor:default}
+@media(hover:hover){button:enabled:hover{--reach:51%;--edge:var(--hot);text-shadow:0 0 9px currentColor}}
+button:enabled:active{background-color:var(--hot);color:black!important;transition-duration:0s}
+button[aria-pressed=true],.edit.active{--fill:var(--paper);--edge:var(--paper);color:black}
+button.primary:enabled,.ready:enabled{--reach:51%;--edge:var(--hot);--fill:#0a2e5580;color:var(--hot);box-shadow:0 0 20px #459fff13;text-shadow:0 0 12px #459fff80}
+button.primary.confirm:enabled{--edge:var(--rec);--fill:#230a06;color:var(--rec);text-shadow:none}
+#play.running:enabled,.ready[aria-pressed=true]:enabled{--fill:var(--hot);color:black}
+button:focus-visible,input:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+.step{flex:0 0 35px;font-size:18px;padding:0;--reach:51%;--edge:var(--rule)}
+input{background:black;flex:1;width:100%;text-transform:uppercase;caret-color:var(--hot);border-bottom:1px solid var(--rule);font-size:14px}
+input:not(:read-only){border-color:var(--hot);color:var(--hot)}
+.line{flex:0 0 26px;text-align:center;color:var(--hot)}
+.edit{flex:0 0 54px}
+.copy,.assign{flex:1.45}
+.roster[aria-pressed=true],#tabs [aria-pressed=true]{--reach:51%;--fill:var(--paper);--edge:var(--paper);color:black}
+.peers button{min-height:43px}
+.peers button small{display:block;color:inherit;font-size:12px;letter-spacing:.04em}
+.prompt{justify-content:space-between}.prompt span{flex:1.4}
+.tools{display:flex;gap:7px;align-items:center}
+.tools button{flex:none;padding:4px 12px;min-height:32px;color:var(--soft);font-size:11px;--fill:transparent;--edge:transparent}
+.tools button+button{border-left:1px solid var(--rule)}
+#bpm{flex:0 0 76px;text-align:center;font-size:17px;padding-inline:0}
+.tempo{display:flex;gap:6px;align-items:center;justify-content:center}
+.tempo button:last-child{flex:none}
+@container(max-width:365px){section button{padding-inline:2px;letter-spacing:0;font-size:10px}.step{flex-basis:30px}.line{flex-basis:22px}.edit{flex-basis:40px}.credit{font-size:10px}h2{font-size:12px}h2 small{font-size:10px}}
+.phrase{padding-top:10px;border-top:1px solid var(--rule)}
+.words{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,35px);gap:4px}
+.words button{letter-spacing:0;padding:0 2px 0 14px;--fill:#0b244370;--edge:#326698;font-size:clamp(10px,2.8cqw,14px)}
+.words button:before{content:attr(data-rank);position:absolute;left:4px;top:50%;transform:translateY(-50%);font-size:10px;opacity:.7}
+.words [aria-current]{--edge:var(--hot);--fill:var(--hot);color:black;box-shadow:0 0 14px #459fff26}
+@container(max-width:290px){.words button{padding:0}.words button:before{display:none}}
+.transport{border-top:1px solid var(--rule);padding-top:14px;margin-top:12px}
+#play{flex:1.35;font-size:14px;min-height:44px}
+#play:before{content:'';display:inline-block;width:11px;height:11px;background:currentColor;margin-right:8px;clip-path:polygon(5% 0,100% 50%,5% 100%)}
+#play.running:before{clip-path:none;background:linear-gradient(to right,currentColor 36%,transparent 36% 64%,currentColor 64%)}
+#hint{color:var(--soft);margin-top:10px;font:500 12px/1.4 var(--mono)}
+#hint:before{content:'> ';color:var(--hot)}
+#meter{width:116px;height:7px;display:inline-block;background:var(--rule);mask:repeating-linear-gradient(90deg,black 0 2px,transparent 2px 4px)}
+#meter:before{content:'';display:block;transform-origin:left;transform:scaleX(var(--peak,0));height:100%;background:var(--hot);transition:transform 80ms ease-out}
+@keyframes scan{from{--scan:-5%}to{--scan:140%}}
+button:enabled:focus:not(:active),button[aria-pressed=true],#play.running{animation:scan .26s ease-out}
+@keyframes seat{from{opacity:.6;clip-path:inset(0 0 85%)}to{opacity:1;clip-path:inset(0)}}
+section,.history:not([hidden]),.approve:not([hidden]),details[open] p{animation:seat .2s var(--snap)}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+summary{cursor:pointer;color:var(--paper);margin:12px 0}
+details p{max-width:76ch;color:var(--soft);margin:6px 0}
+@media(min-width:681px) and (max-height:840px){
+  main{margin:10px auto}header{padding-bottom:8px}.rail,.row,h2{margin:8px 0}
+  .transport{padding-top:7px}.phrase{padding-top:6px}#hint{margin-top:5px}
+  .monitor-frame{width:min(100%,max(252px,calc(100svh - 462px)))}
+}
+@media(max-width:960px){
+  #rig[data-size="3"],#rig[data-size="4"]{grid-template-columns:1fr;max-width:460px}
+  main.multi #tabs{display:flex}main.multi section:not(.selected){display:none}
+  header{flex-wrap:wrap;gap:10px}.tools button{padding-inline:7px}h1 span{font-size:15px}
+}
+@media(max-width:750px){
+  #rig{grid-template-columns:1fr;gap:6px}main{max-width:460px;margin-block:12px}
+  #tabs{display:flex}section:not(.selected){display:none}.monitor-frame{width:min(100%,max(252px,100svh - 530px));margin-block:6px}
+  h1{font-size:21px}h1 span{font-size:11px}.tools{width:100%}.tools button{flex:1;min-height:35px;padding-inline:0}
+  input{font-size:16px}
+  header{padding-bottom:6px}#link{gap:2px 9px;font-size:11px}.row,.rail,h2{margin-block:7px}
+  .transport{padding-top:8px;display:grid;grid-template-columns:1.3fr 1fr 1fr;row-gap:10px}
+  #play{min-height:40px;font-size:11px}.tempo{grid-column:1/-1}.tempo button:last-child{flex:1}
+  button{padding-inline:3px}small,.credit,button{font-size:11px}#tabs button{padding:3px;letter-spacing:0}
+  #hint{font-size:11px;min-height:2.7em;margin-top:6px}#meter{width:40px;flex-shrink:0}
+}
+@media(max-width:380px){#tabs button{font-size:10px;padding-inline:0}header small{max-width:84px;text-align:right}.logo{width:110px}}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:10;background:repeating-linear-gradient(0deg,#00000021 0 1px,transparent 1px 3px)}
+</style>
+<main>
+  <header>
+    <h1><img class="logo" alt="RAMBLE" src="data:image/png;base64,@LOGO@"><span>SESSION LOG</span></h1>
+    <small>Offline simulation</small>
+    <div class="tools"><button id="add" disabled>+ Client</button><button id="drop" disabled>Cut link</button><button id="leave" disabled>End session</button></div>
+  </header>
+  <div class="rail"><div id="link"><span id="network">Starting…</span><span id="clock"></span><strong id="cues"></strong></div><span id="meter" aria-label="Output level"></span></div>
+  <div class="row transport">
+    <button class="primary" id="play" disabled>Play together</button>
+    <button id="break" disabled>Break</button>
+    <button id="cueDrop" disabled>Drop → 01</button>
+    <div class="tempo"><button class="step" id="slower" aria-label="Slower">−</button><input id="bpm" type="number" min="50" max="180" step="1" value="100" aria-label="Target BPM"><button class="step" id="faster" aria-label="Faster">+</button><button id="tempo" disabled>Queue BPM</button></div>
+  </div>
+  <p id="hint" role="status">Match the numbers and confirm on both instruments. All players run on this computer.</p>
+  <nav class="row" id="tabs" aria-label="View instrument"></nav>
+  <div id="rig"></div>
+  <details>
+    <summary>How to trade a line</summary>
+    <p>During play select another player’s log entry and press Answer. Choose its voice and contour up to your next vocal turn. It plays once in place of that turn’s line and credits the writer and performer. Your project stays intact. A rest or break waits for another opportunity. Cancel before the handoff to withdraw. A new listener clears queued replies.</p>
+    <p>Any live player can call a Band fill. After the host accepts, everyone plays their own drum turnaround on the last eight steps of the indicated bar. The next bar returns to the arrangement.</p>
+    <p>Confirm both instruments. Share the host’s phrase. On Client 01, copy that entry into a free bank slot. Assign it to row 02 and press Share to credit the original creator when you play it. Edit makes a private variation. Unshare stops future entries without erasing credits.</p>
+    <p>In Edit, tap a suggestion or press Alt + its number to insert at the caret. Enter or Done returns to the log.</p>
+    <p>Each client opts in with Ready. Play together starts a two-second count-in. The host calls and clients take turns answering. Add up to three clients. Pair each with the host. Adding a listener clears sharing permissions; previous entries stay private to the original group. During playback press Join live on the new client to enter on a future bar.</p>
+    <p>Break rests the voices for one bar. Drop jumps the group to row 01, marked DROP in each local project. Queue BPM schedules a shared tempo change. Pause freezes all clocks. Use Roster on the host to inspect and remove a client; confirm within four seconds.</p>
+    <p>Cut link stops packets. Each running player continues locally. End session stops playback, clears credits and permissions, and retains each local bank. Reload discards the in-memory projects. No wireless connection is used.</p>
+  </details>
+</main>
+<template id="unit">
+  <section>
+    <h2><span></span><span class="status"></span><small></small></h2>
+    <div class="signal" title="Voice level and transport step" aria-hidden="true"></div>
+    <div class="monitor-frame"><canvas width="240" height="240"></canvas></div>
+    <div class="row"><button class="primary approve">Confirm player</button></div>
+    <div class="rosterPanel" hidden>
+      <div class="row peers"></div>
+      <div class="rail"><small class="metrics"></small></div>
+      <div class="row prompt" hidden><span></span><button class="cancel">Cancel</button><button class="primary confirm">Confirm</button></div>
+      <div class="row"><button class="remove">Remove selected</button><button class="back">Back to log</button></div>
+    </div>
+    <div class="history" hidden>
+      <div class="trade" hidden>
+        <div class="rail"><strong class="handoff"></strong><small class="fillState"></small></div>
+        <div class="row"><button class="answer">Answer</button><button class="tone">Voice</button><button class="shape">Shape</button><button class="fill">Band fill</button></div>
+      </div>
+      <div class="rail"><span class="credit"></span><small class="count"></small></div>
+      <div class="row"><button class="older">Older</button><button class="newer">Newer</button><button class="copy">Copy to bank</button></div>
+    </div>
+    <div class="row phrase">
+      <button class="step prev" aria-label="Previous phrase">−</button><span class="line"></span>
+      <button class="step next" aria-label="Next phrase">+</button>
+      <input maxlength="64" autocomplete="off" autocorrect="off" spellcheck="false" readonly placeholder="Empty" aria-label="Local phrase">
+      <button class="edit">Edit</button>
+    </div>
+    <div class="words" role="group" aria-label="Suggestions · Alt plus number inserts a word" hidden></div>
+    <div class="row actions"><button class="share" disabled>Share</button><button class="assign"></button><button class="ready" hidden>Ready</button><button class="roster" hidden>Roster</button><button class="monitor" hidden>Monitor</button></div>
+  </section>
+</template>
+<script type="text/plain" id="pump">@PUMP@</script>
+<script>const payload='@WASM@';
+@MAIN@
+</script>
+</html>
