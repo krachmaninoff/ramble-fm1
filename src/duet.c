@@ -578,7 +578,7 @@ static Program response;
 const char *const answer_shapes[]={"PLAIN","RISE","DIVE","PULSE"};
 void log_color(int voice,int shape){
     Duet *d=&session.sync;
-    d->answer_voice=(d->answer_voice+(unsigned)voice)&3;
+    d->answer_voice=(d->answer_voice+(unsigned)voice)%SPEECH_PROFILES;
     d->answer_shape=(d->answer_shape+(unsigned)shape)&3;
 }
 int log_next_turn(void){

@@ -3,7 +3,7 @@
 #include <stdint.h>
 
 enum { TEXT_LIMIT = 64, PHONE_LIMIT = 448 };
-enum { DEADPAN, WARM, CLEAR, HUSH, SPEECH_PROFILES };
+enum { DEADPAN, WARM, CLEAR, HUSH, GRAVEL, GLASS_VOICE, PULSE_VOICE, CHOIR, SPEECH_PROFILES };
 typedef struct { uint8_t phone, index; } PhoneEvent;
 typedef struct {
     PhoneEvent events[PHONE_LIMIT];

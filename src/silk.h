@@ -10,7 +10,7 @@ static Filament film[TRACE_LANES];
 /* Sample the CRT guns at opposite offsets. Split only the signal layer,
    leaving text and transport handles in registration. */
 static inline int exposure(uint8_t v){return high(v&15,v>>4);}
-static void develop_wave(void){
+static void develop_wave(int helix){
     if(ui.reduce){develop();return;}
     for(int y=high(top-image_y,0);y<low(top+H-image_y,limit_y);y++){
         const uint8_t *s=light+240*y;uint16_t *d=pixels+240*(image_y+y-top);
@@ -21,7 +21,11 @@ static void develop_wave(void){
             int red=exposure(s[x+1+up]),blue=exposure(s[x-1+down]);
             int r=high(base>>11,red*3>>3),b=high(base&31,(blue*3)>>2);
             int g=high((base>>5)&63,(red+blue)>>2);
-            d[x]=(r<<11)|(g<<5)|b;
+            /* Deepen the existing fixed raster on bright signal pixels only.
+               Use panel coordinates so the three LCD bands stay in phase. */
+            unsigned rgb=(r<<11)|(g<<5)|b;
+            if(helix&&((image_y+y)&1))rgb-=(rgb>>3)&0x18e3;
+            d[x]=rgb;
         }
     }
 }

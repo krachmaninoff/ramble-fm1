@@ -36,13 +36,13 @@ static unsigned render(const Phrase *phrase, int rate, int key, int scale, int b
     return frames;
 }
 
-_Static_assert(DEADPAN==0 && WARM==1 && CLEAR==2 && HUSH==3 && SPEECH_PROFILES==4,"profile IDs");
+_Static_assert(DEADPAN==0 && WARM==1 && CLEAR==2 && HUSH==3 && GRAVEL==4 && SPEECH_PROFILES==8,"profile IDs");
 _Static_assert(TEXT_LIMIT==64 && PHONE_LIMIT==448 && sizeof(PhoneEvent)==2,"compiled phrase format");
 
-/* Measure the same vowel with the four base frequencies matched within 1 Hz.
+/* Measure the same vowel with the base frequencies matched within 1 Hz.
  * First-difference energy is a level-independent check on spectral contrast. */
 static double vowel_texture(unsigned style) {
-    static const int key[]={48,56,7,48};
+    static const int key[]={48,56,7,48,78,17,39,32};
     int params[]={64,key[style],64,15};
     Phrase p;
     Speech s;
@@ -215,6 +215,7 @@ int main(int argc,char **argv) {
         for(const char *c="ptkbdgfThsS";*c;c++) {
             double ratio=attack(style,*c);
             printf(" %c %.3f",*c,ratio);
+            if(style>=GRAVEL)assert(ratio>.13 && ratio<1.6);
             if (style==WARM) {
                 double floor=strchr("ptksS",*c) ? .50 : *c=='h' ? .20 : .30;
                 assert(ratio>floor && ratio<.90);

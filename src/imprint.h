@@ -143,7 +143,7 @@ static void imprint_intro(int t,int close){
             if(t<R_LOCK)prism(t,band,pull);
             if(t<WRITE_OUT)caustic(t,band,edge,pull);
             clear_ink(t,band);
-            develop_wave();
+            develop_wave(0);
         }
     }
     if(t>=770&&t<R_LOCK)initial_ink(t,pull);

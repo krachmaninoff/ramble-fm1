@@ -39,7 +39,7 @@ static void scanned_print(const Head *h,int mode,int at,int a,int b,int lo,int h
         }
         if(active)weave(ui.track,lo,high(1,hi-lo),39,1);
     }
-    develop_wave();
+    develop_wave(active);
 }
 /* Every plume below belongs to a real birth event. The solid bracket spans
    the samples in a grain. Fine points outside the bracket are persistence,

@@ -95,7 +95,7 @@ static void mixer_traces(void){
             }
         }
     }
-    develop_wave();
+    develop_wave(1);
 }
 static void strands(int lane,int x0,int span,int cy,int r,int compact){
     if(!traces||cy+r<=top||cy-r>=top+H)return;
@@ -103,7 +103,7 @@ static void strands(int lane,int x0,int span,int cy,int r,int compact){
         expose(cy,r);
         weave(lane,x0,span,r,compact);
     }
-    develop_wave();
+    develop_wave(1);
 }
 static void stratum(int cy,int r){
     int compact=r<=12;

@@ -39,7 +39,7 @@ class Sheet:
         self.text(LEFT - 6, 468, title, 203, 1080)
         self.lines(COLUMN, 352, lead, 50, 64, 3)
         self.rule(3250, 5)
-        self.text(LEFT, 3334, f'DEVELOPMENT   {VERSION}', 43, 500)
+        self.text(LEFT, 3334, f'RAMBLE   {VERSION}', 43, 500)
         self.text(RIGHT, 3334, footer, 43, 1580, anchor='rs')
 
     def text(self, x, y, string, size, width=480, anchor='ls'):
@@ -284,7 +284,7 @@ def wireless():
 
 def workflow():
     p=Sheet(6,'Sources','Find a sound while the song runs. Record it\nwithout changing the original. Make edits\nin a working copy before saving.',
-            'Export browser backups before changing versions. Source settings use V12.')
+            'New voices use V13 saves. Back up before switching versions.')
     with (BUILD/'workflow.rgb').open('rb') as raw:
         for i,name in enumerate(('01   BROWSE','02   MONITOR','03   WORKING COPY','04   JOIN')):
             p.still(i,Image.frombytes('RGB',(240,240),raw.read(115200),'raw','BGR;16'),name)

@@ -4,9 +4,9 @@ from io import BytesIO
 from PIL import Image, ImageDraw, ImageFont
 from screens import BUILD, SHOTS, VERSION, frame
 
-STRIPS={'speech':('Preview','Suggestions','Grain','Stretch'),
+STRIPS={'speech':('Preview','Suggestions','Characters','Grain','Stretch'),
         'performance':('Drums','Song','Voice solo','Morph')}
-PLATES=[('Speech','Hear a line before the beat.',('Suggestions','Draft','Preview')),
+PLATES=[('Speech','Hear a line before the beat.',('Suggestions','Characters','Preview')),
         ('Sampler','One take, three instruments.',('Clip','Grain','Stretch')),
         ('Arrangement','Build a five-track song.',('Drums','Steps','Song')),
         ('Sound','Keep the words in front.',('Voice solo','Rebake','Scope')),
@@ -18,7 +18,7 @@ def png(im):
     buf=BytesIO();im.save(buf,'PNG',optimize=True);return buf.getvalue()
 
 def strip(images,names):
-    out=Image.new('RGB',(996,240),'#061322')
+    out=Image.new('RGB',(252*len(names)-12,240),'#061322')
     for j,key in enumerate(names):out.paste(images[key],(252*j,0))
     return out
 

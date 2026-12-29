@@ -572,6 +572,21 @@ with sync_playwright() as pw:
     if not page.locator('#backup').is_visible():click('[aria-controls="backup"]')
     click('#manage','state[122]');click('#sel','state[124] && !state[125]');visible()
     click('#sel','!state[124] && state[122]');click('#home','!state[122]');visible()
+
+    # Check every displayed voice against the core, then send a burst without
+    # waiting for a frame between clicks. Seven advances cannot look like zero.
+    page.reload()
+    wait(silent + ' && state[23]===0')
+    voices = ['Deadpan', 'Warm', 'Clear', 'Hush', 'Gravel', 'Glass', 'Pulse', 'Choir']
+    for profile in [1, 2, 3, 4, 5, 6, 7, 0]:
+        click('#algo', f'state[23]==={profile}')
+        assert page.text_content('#algo') == voices[profile] + ' +'
+    page.click('#algo', click_count=7)
+    wait('state[23]===7 && document.querySelector("#algo").textContent==="Choir +"')
+    click('#save', 'atob(saves()[0]||"").charCodeAt(3)===13')
+    page.reload()
+    wait(silent + ' && opened===0 && state[23]===7')
+    assert page.text_content('#algo') == 'Choir +'
     assert not errors, errors
     browser.close()
-    print('Offline browser: bank, song, grid, worklet, takes, recovery, responsive controls, patterns, releases, V7, V8 Morph and V9 lanes passed')
+    print('Offline browser: bank, song, grid, worklet, takes, recovery, responsive controls, patterns, releases, V7, V8 Morph, V9 lanes and V13 voices passed')

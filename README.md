@@ -1,22 +1,28 @@
 # RAMBLE
 
-**krachmaninoff · M-VAVE FM-1 · 1.0.0**
+**krachmaninoff · M-VAVE FM-1 · 1.1.0**
 
 Type a sentence. Let a second voice answer it over a beat. Record one word, freeze the vowel and play it from the keys. RAMBLE is a five-track groovebox with offline speech, drums and three independent synth or sample tracks.
 
 ![RAMBLE on the M-VAVE FM-1, with a line playing on the VOICE screen](docs/ramble.png)
 
-[**Firmware 1.0.0**](firmware/RAMBLE-1.0.0.fwsc) · [Checksum](firmware/SHA256SUMS) · [Controls PDF](docs/RAMBLE-Cheat-Sheet.pdf) · [Illustrated guide](docs/RAMBLE.pdf) · [Installation and return](#installation-and-return) · [Browser player](#local-player-and-reference) · [Build](#build-locally)
+[**Firmware 1.1.0 and checksums**](https://github.com/krachmaninoff/ramble-fm1/releases/tag/v1.1.0) · [Controls PDF](docs/RAMBLE-Cheat-Sheet.pdf) · [Illustrated guide](docs/RAMBLE.pdf) · [Installation and return](#installation-and-return) · [Browser player](#local-player-and-reference) · [Build](#build-locally)
 
 ## First sound
 
+[Watch the one-minute screen capture](docs/RAMBLE-Screengrab.mp4) · Pick **F E E** on the character grid, follow the word suggestions to **FEEL THE BEAT**, then add **!**. Change the voice, freeze a vowel and resample the mix.
+
 **SEL speaks one line. PLAY starts the song.** While typing, PLAY previews your draft without starting the drums. Tap again to stop the preview. If a beat is already running, it keeps going.
 
-![RAMBLE: a one-press voice preview, word suggestions, frozen grain and a 32× stretch](docs/speech.png)
+Turn **ALGORITHM** on Voice or **PRESETS** while typing. Alongside Deadpan, Warm, Clear and Hush, version 1.1.0 adds four voices: **Gravel** alternates strong and weak pulses for a low rasp, **Glass** brightens short vowels, **Pulse** gives each sound a percussive attack, and **Choir** adds a second tone a fifth above the voice.
 
-| Hear a line | Finish a word | Freeze a vowel | Stretch a take |
-|:---:|:---:|:---:|:---:|
-| VOICE → SEL | EDIT → SELECT → SEL | GRAIN → SEL while playing | STRETCH → K1 |
+Projects that use the new voices in phrases or take labels use save format V13. Version 1.0.0 cannot read these projects. Keep a backup before switching versions.
+
+![RAMBLE: a one-press voice preview, word suggestions, character grid, frozen grain and a 32× stretch](docs/speech.png)
+
+| Hear a line | Finish a word | Pick a character | Freeze a vowel | Stretch a take |
+|:---:|:---:|:---:|:---:|:---:|
+| VOICE → SEL | EDIT → SELECT → SEL | EDIT → LFO → K1/K2 → SEL | GRAIN → SEL while playing | STRETCH → K1 |
 
 1. **Write a reply.** Turn SELECT to line 02. Press EDIT, type a few letters and accept a suggestion with SEL. Turn PRESETS to try another voice. Press PLAY to hear it, then EDIT to finish.
 2. **Catch a word.** On VOICE, press SEL and tap REC while the line speaks. REC finishes early. HOME cancels. The original text stays editable.
@@ -26,16 +32,16 @@ Type a sentence. Let a second voice answer it over a beat. Record one word, free
 
 ## Installation and return
 
-RAMBLE 1.0.0 targets the M-VAVE FM-1 (`FM-1_62873104`). Back up your work using your current firmware's backup method before changing firmware. RAMBLE cannot import other firmwares' projects or samples. Browser exports only back up the browser project.
+RAMBLE 1.1.0 targets the M-VAVE FM-1 (`FM-1_62873104`). Back up your work using your current firmware's backup method before changing firmware. RAMBLE cannot import other firmwares' projects or samples. Browser exports only back up the browser project.
 
-Download [RAMBLE-1.0.0.fwsc](firmware/RAMBLE-1.0.0.fwsc) and compare its SHA-256 with [SHA256SUMS](firmware/SHA256SUMS). On Windows, use `Get-FileHash .\RAMBLE-1.0.0.fwsc -Algorithm SHA256`. With an existing M-Bootloader, choose the normal firmware update in [M-Flasher](https://github.com/jvitkauskas/m-flasher), never **Flash Bootloader**. Keep power connected until the update finishes. Stop on any model or verification error. To leave RAMBLE, use the included update loader with another compatible package. Switching back does not restore lost data.
+Download `RAMBLE-1.1.0.fwsc` and `SHA256SUMS` from the [1.1.0 release](https://github.com/krachmaninoff/ramble-fm1/releases/tag/v1.1.0). On Windows, compare `Get-FileHash .\RAMBLE-1.1.0.fwsc -Algorithm SHA256` with the matching entry in `SHA256SUMS`. With an existing M-Bootloader, choose the normal firmware update in [M-Flasher](https://github.com/jvitkauskas/m-flasher), never **Flash Bootloader**. Keep power connected until the update finishes. Stop on any model or verification error. To leave RAMBLE, use the included update loader with another compatible package. Switching back does not restore lost data.
 
-The maker confirmed physical installation from stock V15 and custom firmware, operation on an FM-1, USB identity `FM-1_62873104` and successful installation of another firmware afterward. The tested package has SHA-256 `af14ac2a03e4e2e5cba5165f64989b0b5bb6e0f927a3dcae3f33fdfcb19c6ba6`. The two flash-chip profiles were tested separately in emulation.
+The maker confirmed the eight-voice build on an FM-1 before the final startup timing change. The original [1.0.0 package](firmware/RAMBLE-1.0.0.fwsc) was installed from stock V15 and custom firmware, reported USB identity `FM-1_62873104` and successfully installed another firmware afterward. The two flash-chip profiles were tested separately in emulation.
 
-After fetching the pinned dependencies with `python tools/deps.py`, check a downloaded package offline from the repository root:
+After fetching the pinned dependencies with `python tools/deps.py`, check the downloaded package offline from the repository root. Replace `SHA256_FROM_RELEASE` with the 64-character digest from `SHA256SUMS`:
 
 ```text
-node tests/mflasher.mjs firmware/RAMBLE-1.0.0.fwsc --expected-sha256 af14ac2a03e4e2e5cba5165f64989b0b5bb6e0f927a3dcae3f33fdfcb19c6ba6
+node tests/mflasher.mjs RAMBLE-1.1.0.fwsc --expected-sha256 SHA256_FROM_RELEASE
 ```
 
 ## Local player and reference
@@ -174,7 +180,7 @@ On the FM-1, wait for **PROJECT SAVED** before powering off. **SAVE WAITING FOR 
 
 **Try a handoff.** Open `build/session/index.html`, confirm both players, share the host’s line, make the client Ready and press Play together. When it starts, choose **Answer** on the client. Choose a voice and Plain, Rise, Dive or Pulse. The next eligible vocal turn plays the selected words once with that delivery. The host can answer back. Cancel clears a queued reply. The creator and performer both get credit for an audible answer. The reply never needs a free phrase slot and does not change the local song.
 
-**Band fill** lets any playing client or the host call a turnaround. The host announces a future bar; each instrument plays the last eight steps with its own local kit and style. A second request shares the pending cue. Paused drum lanes stay silent. A vocal break defers the answer. New listeners clear pending replies. Earlier 0.5.x builds use a different session protocol; use matching 1.0.0 builds for all seats.
+**Band fill** lets any playing client or the host call a turnaround. The host announces a future bar; each instrument plays the last eight steps with its own local kit and style. A second request shares the pending cue. Paused drum lanes stay silent. A vocal break defers the answer. New listeners clear pending replies. Earlier 0.5.x builds use a different session protocol; use matching 1.1.0 builds for all seats.
 
 On the panel during linked play, use SELECT for a shared entry, **LFO** to answer or cancel, **K2** for the voice, **K3** for the contour and **ENV** for a band fill. SEL still copies words into a private slot. `build/Handoff.mp4` shows a simulated two-player performance with host audio on the left and guest audio on the right.
 
@@ -204,6 +210,8 @@ For the browser player, stop after the second command and open `build/player/ind
 <summary>Optional video exports and emulator checks</summary>
 
 With FFmpeg and FFprobe installed, run `uv run tools/film.py` for the feature tour or add `--trailer` for the one-minute cut. To play the score, import `build/Afterimage.rmb` under **Projects**.
+
+For the uninterrupted screen capture, run `uv run tools/screengrab.py`. It records the native screen and stereo output to `build/RAMBLE-Screengrab.mp4`.
 
 For virtual boot, audio load and interrupted-save checks, replace `<package>` with the generated `.fwsc` path:
 

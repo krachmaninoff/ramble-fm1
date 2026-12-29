@@ -24,10 +24,11 @@ allowed={'.gitflow','.gitignore','.gitattributes','CONTRIBUTING.md','README.md',
 extensions={'board':{'.c','.h'},'src':{'.c','.h'},'web':{'.js','.html'},'tests':{'.c','.py','.mjs'},'tools':{'.py'}}
 illustrations={'docs/speech.png','docs/performance.png','docs/card.png','docs/ramble.png'}
 release_files={
+    'docs/RAMBLE-Screengrab.mp4':'28d102230846c3999c95c05e5ed56251ee274a54a6b35fada0ae8e308b367987',
     'docs/RAMBLE-Trailer.mp4':'326a4b48b45a49e815e1b1dba01c6e8f224cf906397130b67cb197f1c254baeb',
     'firmware/RAMBLE-1.0.0.fwsc':'af14ac2a03e4e2e5cba5165f64989b0b5bb6e0f927a3dcae3f33fdfcb19c6ba6',
-    'docs/RAMBLE-Cheat-Sheet.pdf':'bc0e34e43382061d29e0d53ffd3d70e2332e226ad6e528e4c83eeeff8a751844',
-    'docs/RAMBLE.pdf':'fd894b5a0a80c209f5f3358a3300fceb07c2b4a8a53495ec7dab97b37e2652fd',
+    'docs/RAMBLE-Cheat-Sheet.pdf':'8c2684066a62ccc768d88e3fb58ca4a8a4a8eb124173c342190e761d44656b8c',
+    'docs/RAMBLE.pdf':'901501d75929ca2855d82991f408cba996cdaeb4aec71e7539698e3c1891329a',
 }
 allowed.update({'firmware/SHA256SUMS','.github/workflows/release.yml'})
 

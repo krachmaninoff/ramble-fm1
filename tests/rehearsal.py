@@ -184,6 +184,12 @@ with sync_playwright() as pw:
     wait('state.views[1].answerLive===2 && state.views[1].speaking && !state.views[1].answer')
     latest(3,2,0,1,1)
     assert page.evaluate('state.views[1].row===1 && !state.views[1].sharing')
+    # Cycle after the timed answer so a slow browser cannot miss its turn.
+    for profile, name in [(3, 'Hush'), (4, 'Gravel'), (5, 'Glass'), (6, 'Pulse'),
+                          (7, 'Choir'), (0, 'Deadpan'), (1, 'Warm'), (2, 'Clear')]:
+        click('#client .tone', f'state.views[1].tone==={profile}')
+        assert page.text_content('#client .tone') == name
+        assert page.evaluate('state.views[0].tone===1 && !state.views[1].sharing')
     assert not errors, errors
     browser.close()
     print('Offline rehearsal: opt-in, credited reuse, edit, break, tempo, link loss, reconnect, late join, drop, roster and removal passed')

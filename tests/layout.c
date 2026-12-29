@@ -1,6 +1,8 @@
 #include "core.h"
 #include "duet.h"
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #undef NDEBUG
 #include <assert.h>
 
@@ -9,6 +11,7 @@
 static struct {int x,y,w;} keys[20];
 static int count,views,total;
 void check_key(int x,int y,int w,const char *k,const char *what){
+    if(y==221)assert(w>=6*(int)(strlen(k)+strlen(what))+(!strcmp(k,"SELECT")?6:13));
     if(x<8||x+w>232||y<2||y+14>238)fprintf(stderr,"Outside inset: %s %s [%d,%d] y%d\n",k,what,x,x+w,y);
     assert(x>=8&&x+w<=232&&y>=2&&y+14<=238&&count<20);
     for(int j=0;j<count;j++){
@@ -19,6 +22,32 @@ void check_key(int x,int y,int w,const char *k,const char *what){
         assert(gap>=4);
     }
     keys[count].x=x;keys[count].y=y;keys[count++].w=w;total++;
+}
+static void rail(void){
+    init();ui.reduce=1;
+    for(int preview=0;preview<2;preview++){
+        if(preview){action(ACCEPT,1);render(256);}
+        count=0;uint16_t *p=draw(8100+preview*33);
+        /* Look at actual RGB565 output: the two rules are coextensive and
+           each outlined button has uninterrupted caps with equal gutters. */
+        for(int x=0;x<240;x++){
+            int inside=x>=8&&x<232;
+            assert(!!p[169*240+x]==inside&&!!p[213*240+x]==inside);
+            int button=inside&&(x-8)%78<68;
+            for(int y=214;y<240;y++){
+                /* Ignore the horizontal blue fringe of a lit pixel. */
+                if(y<219||y>=235||!button)assert((p[y*240+x]&0x7e0)<=3*32);
+                else if(y==219||y==234||(x-8)%78==67)assert(p[y*240+x]);
+            }
+        }
+        for(int j=0;j<4;j++){
+            int x=8+j*56,first=213,last=169;
+            for(int y=170;y<213;y++)for(int k=x;k<x+56;k++)if(p[y*240+k]){
+                if(y<first)first=y;if(y>last)last=y;
+            }
+            assert(first<last&&abs((first-170)-(212-last))<=1);
+        }
+    }
 }
 static void view(void){
     for(int detail=0;detail<=1;detail++)for(int power=0;power<=5;power++){
@@ -31,6 +60,7 @@ static void snapshot(FILE *f){
     assert(fwrite(p,2,240*240,f)==240*240);
 }
 int main(void){
+    rail();
     init();view();action(ACCEPT,1);render(256);view();action(EDIT,1);view();action(GRID,1);view();action(HOME,1);render(256);
     action(SONG,1);view();action(QUEUE,1);view();action(PHRASES,1);view();
     action(HOME,1);action(TRACK,1);view();action(TRACK,1);

@@ -20,7 +20,9 @@ enum { BLACK=0, PAPER=0xefbf, ASH=0x9e3c, DIM=0x6497, LINE=0x11ac, SHADE=0x08e7,
        SMALL=0, BODY=1, TITLE=2 };
 /* A single 224 px safe area. The four physical knobs share one baseline;
    auxiliary actions live above the rail, presses below it. */
-enum { INSET=8, RIGHT=232, CELL=56, AUX=149, RAIL_Y=169, ACTION_Y=220 };
+enum { INSET=8, RIGHT=232, CELL=(RIGHT-INSET)/4, AUX=149, RAIL_Y=169,
+       ACTION_RULE=213, KEY_H=16, ACTION_Y=ACTION_RULE+6+2,
+       PAIR_W=(RIGHT-INSET-12)/2, ACTION_W=(RIGHT-INSET-20)/3, ACTION_STEP=ACTION_W+10 };
 static const scope_view *scope;
 static unsigned vowel;
 static const TraceView *traces;
@@ -139,7 +141,39 @@ static void right_key(int y,const char *k,const char *what){key(RIGHT-key_width(
 static void pair_at(int y,const char *a,const char *b,const char *c,const char *d){
     key(INSET,y,a,b);right_key(y,c,d);
 }
-static void footer(const char *a,const char *b,const char *c,const char *d){pair_at(ACTION_Y,a,b,c,d);}
+/* A press and its verb share one edge. Rotary hints keep their underline.
+   Reserve the whole slot so a change from SPEAK to STOP never moves a key. */
+static void action_cell(int x,int w,const char *k,const char *what){
+    int a=width(k,SMALL),b=width(what,SMALL);
+    if(encoder(k)){key(x+(w-a-b-6)/2,ACTION_Y,k,what);return;}
+#ifdef CHECK_LAYOUT
+    check_key(x,ACTION_Y,w,k,what);
+#endif
+    int hot=reaction(k),ink=hot?FIRE:0x867c;
+    int split=bound(a+(w==PAIR_W?16:9),a+6,w-b-7),y=ACTION_Y-2;
+    box(x,y,split,KEY_H,ink);
+    box(x+split,y,w-split,1,hot?FIRE:STEEL);
+    box(x+split,y+KEY_H-1,w-split,1,hot?FIRE:STEEL);
+    box(x+w-1,y,1,KEY_H,hot?FIRE:STEEL);
+    if(hot)contact(TRIGGER,ui.changed,x,y,w,KEY_H);
+    txt(x+(split-a)/2,ACTION_Y,k,BLACK);
+    txt(x+split+(w-split-1-b)/2,ACTION_Y,what,hot?FIRE:PAPER);
+}
+static void footer(const char *a,const char *b,const char *c,const char *d){
+    rule(ACTION_RULE);
+    /* Two columns have room for the longest modifier + action (103 px). */
+    action_cell(INSET,PAIR_W,a,b);action_cell(RIGHT-PAIR_W,PAIR_W,c,d);
+}
+static void three_keys(const char *a,const char *b,const char *c,const char *d,const char *e,const char *f){
+    rule(ACTION_RULE);
+    action_cell(INSET,ACTION_W,a,b);action_cell(INSET+ACTION_STEP,ACTION_W,c,d);
+    action_cell(RIGHT-ACTION_W,ACTION_W,e,f);
+}
+#ifdef RAMBLE_LINK
+static void one_key(const char *k,const char *what){
+    rule(ACTION_RULE);action_cell(120-PAIR_W/2,PAIR_W,k,what);
+}
+#endif
 static int step(void){return audio.step*14+(int)(audio.clock*14/(RATE*15));}
 static void head(const char *title,const char *status){
     tag(INSET,5,title,PAPER);if(status)end(RIGHT,7,status,FIRE);rule(27);
@@ -159,13 +193,14 @@ static void tracks(void){
 }
 static void control(int y,int j,const char *name,const char *value,int pos,int max){
     int x=INSET+CELL*j,hot=ui.changed==KNOB+j&&ui.flash;
-    if(!j)rule(y);
+    int compact=y<160;
+    if(!j){rule(y);if(compact)rule(189);}
     char code[]={'K','1'+j,0};
-    int center=x+CELL/2,compact=y<160;
-    int left=center-(width(name,0)+16)/2;
-    txt(left,y+5,code,hot?FIRE:DIM);txt(left+16,y+5,name,hot?FIRE:ASH);
+    int center=x+CELL/2,tag_w=width(code,SMALL)+4;
+    int left=center-(width(name,SMALL)+tag_w)/2,caption=y+(compact?5:7);
+    txt(left,caption,code,hot?FIRE:DIM);txt(left+tag_w,caption,name,hot?FIRE:ASH);
     int size=width(value,BODY)>48?SMALL:BODY;
-    mid(center,y+(compact?18:22)+(size==SMALL?2:0),size,value,hot?FIRE:PAPER);
+    mid(center,y+(compact?20:23)+(size==SMALL?1:0),size,value,hot?FIRE:PAPER);
     if(hot&&max){
         int n=bound(pos,0,max)*46/max;
         box(x+4,y,48,1,STEEL);box(x+4,y,n+2,1,FIRE);
@@ -243,8 +278,10 @@ static void voice_edit(const Line *l,int speaking){
     }
     suggestions();voice_controls(l,148);
     char rank[]={'1'+ui.choice,'/','0'+ui.choices.count,0};
-    pair_at(196,"SELECT",ui.choices.count?rank:"-","LFO","CHARS");key(91,196,"SEL",ui.choices.count?"ADD":"-");
-    footer("PLAY",speak_label(),"EDIT","EXIT");key(91,ACTION_Y,"OCT-","DEL");
+    pair_at(196,"SELECT",ui.choices.count?rank:"-","LFO","CHARS");
+    const char *verb=ui.choices.count?"ADD":"-";
+    key(120-key_width("SEL",verb)/2,196,"SEL",verb);
+    three_keys("PLAY",speak_label(),"OCT-","DEL","EDIT","EXIT");
 }
 static void voice(void){
     Line *l=&project.bank[ui.focus];int playing=(audio.run||audio.preview)&&(unsigned)audio.id<LINES;
@@ -284,8 +321,7 @@ static void voice(void){
     else pair_at(AUX,"ARP","PHRASES","SEQ","SONG");
     voice_controls(l,RAIL_Y);
     if(audio.run)box(INSET,RAIL_Y,step(),1,GLASS);
-    footer("EDIT","TYPE","PLAY",audio.run?"STOP":"SONG");
-    key(85,ACTION_Y,"SEL",preview_line()==ui.focus+1?"STOP":"SPEAK");
+    three_keys("EDIT","TYPE","SEL",preview_line()==ui.focus+1?"STOP":"SPEAK","PLAY",audio.run?"STOP":"SONG");
 }
 static void song_page(void){
     int row=ui.bar,track=ui.track,focus=lane_ref(row,track),q=queued_bar();
@@ -604,7 +640,7 @@ static void recording_page(void){
             prev[k]=at;
         }
     }
-    if(top<149)develop_wave();
+    if(top<149)develop_wave(0);
     box(10+extent,61,1,88,ALERT);
     for(int j=0;j<4;j++)box(7+extent+j,61+j,7-j*2,1,ALERT);
     strands(TRACE_REC,10,220,171,18,1);
@@ -748,9 +784,13 @@ static void instrument(void){
     }
     const char *verb=active?(p->mode==GRAIN?(p->freeze?"RELEASE":"FREEZE"):"STOP"):"HEAR";
     const char *right=p->mode==STRETCH?"OCT+ REC":"OCT-",*what=p->mode==STRETCH?"BAKE":"MORE";
-    int left=INSET+key_width("SEL",verb),end_x=RIGHT-key_width(right,what);
-    footer("SEL",verb,right,what);
-    key((left+end_x-key_width("SELECT","MODE"))/2,ACTION_Y,"SELECT","MODE");
+    /* Leave a clear four-pixel gutter on each side of the rotary legend. */
+    rule(ACTION_RULE);
+    int left=p->mode==STRETCH?62:76,rotary=66,gap=4;
+    action_cell(INSET,left,"SEL",verb);
+    action_cell(INSET+left+gap,rotary,"SELECT","MODE");
+    int start=INSET+left+rotary+2*gap;
+    action_cell(start,RIGHT-start,right,what);
 }
 static void mixer(void){
     Mixer *m=&project.mix;Strip *s=&m->channel[ui.track];
@@ -874,7 +914,7 @@ static void approval_page(const Duet *d){
     if(!approve)mid(120,163,SMALL,"SYNCING CLOCK",ASH);
     key(8,194,"EDIT",host?"END":"LEAVE");
     if(approve)footer("HOME","BACK","SEL","APPROVE");
-    else key(8,221,"HOME","BACK");
+    else one_key("HOME","BACK");
 }
 static void cue_cell(int x,int w,const char *name,int bars){
     if(bars<0)return;
@@ -946,7 +986,7 @@ static void session_page(void){
             key(8,181,"SELECT","BROWSE");footer("PLAY","RESCAN","SEL","ENTER KEY");
         }else{
             mid(120,98,BODY,r->scanning?"SCANNING":"NO HOST FOUND",PAPER);
-            if(r->scanning)key(8,218,"EDIT","CANCEL");else footer("EDIT","CANCEL","SEL","RESCAN");
+            if(r->scanning)one_key("EDIT","CANCEL");else footer("EDIT","CANCEL","SEL","RESCAN");
         }return;
     }
     if(r->stage==KEY||r->stage==CONNECT||r->show_key){
@@ -1004,7 +1044,7 @@ static void session_page(void){
         key(8,197,"REC",log_shared()?"UNSHARE":"SHARE");
         if(!d->answer&&line&&line->creator!=d->me)key(96,197,"SEL","COPY");
         if(host)right_key(197,"ARP","ROSTER");else right_key(197,"EDIT","LEAVE");
-        if(host){footer("SEQ","BREAK","PLAY","STOP");key(96,ACTION_Y,"FX","DROP");}
+        if(host)three_keys("SEQ","BREAK","FX","DROP","PLAY","STOP");
         else footer("HOME","BACK","PLAY","STOP");
         return;
     }
@@ -1024,16 +1064,20 @@ static void session_page(void){
     if(total&&log_creator(scroll)!=log_me())key(96,197,"SEL","COPY");
     if(host)right_key(197,"ARP","ROSTER");else right_key(197,"EDIT","LEAVE");
     const char *play=d->armed?"STOP":host?"START":d->request?0:d->live?"JOIN LIVE":d->willing?"UNREADY":"READY";
-    if(host)key(INSET,ACTION_Y,"OCT+","KEY");else key(INSET,ACTION_Y,"HOME","BACK");
-    if(play&&(!host||d->armed||duet_ready_count(d)))right_key(ACTION_Y,"PLAY",play);
+    const char *button=host?"OCT+":"HOME",*verb=host?"KEY":"BACK";
+    if(play&&(!host||d->armed||duet_ready_count(d)))footer(button,verb,"PLAY",play);
+    else one_key(button,verb);
 }
 #endif
+static void status_line(const char *text,int ink){
+    box(0,ACTION_RULE+1,240,240-ACTION_RULE-1,BLACK);rule(ACTION_RULE);
+    mid(120,ACTION_Y,SMALL,text,ink);
+}
 static void message(void){
 #ifdef BOARD
     if(ui.notice>=SAVE_INTERRUPTED&&ui.notice<=SAVE_QUIET){
         const char *status[]={"SAVE INTERRUPTED","READ ONLY / SAVE BLOCKED","SAVING PROJECT","SAVE WAITING FOR QUIET"};
-        box(0,218,240,22,BLACK);rule(218);
-        mid(120,223,SMALL,status[ui.notice-SAVE_INTERRUPTED],ui.notice<=SAVE_PROTECTED?ALERT:FIRE);
+        status_line(status[ui.notice-SAVE_INTERRUPTED],ui.notice<=SAVE_PROTECTED?ALERT:FIRE);
         return;
     }
     const char *midi_text=musical_message();
@@ -1042,7 +1086,7 @@ static void message(void){
             box(0,149,240,91,BLACK);rule(149);
             txt(7,161,ui.notice==MUSIC_TO_HOST?"USB HOST / EXTERNAL POWER":"USB DEVICE",FIRE);
             txt(7,185,"CURRENT USB CONNECTION ENDS",PAPER);footer("HOME","CANCEL","SEL","CONFIRM");
-        }else {box(0,218,240,22,0);rule(218);mid(120,223,0,midi_text,FIRE);}return;
+        }else status_line(midi_text,FIRE);return;
     }
 #endif
     if(ui.notice==CONFIRM){
@@ -1060,7 +1104,7 @@ static void message(void){
         }return;
     }
     const char *words[]={"","PROJECT SAVED","SAVE FAILED","PROJECT LOADED","FULL","NO SIGNAL","TAKE READY","BUSY","PLAY FIRST","LIMIT","LINE CUT","","TYPE A LINE"};
-    if(ui.notice>0&&ui.notice<=NO_WORDS){box(0,218,240,22,0);rule(218);mid(120,223,0,words[ui.notice],FIRE);}
+    if(ui.notice>0&&ui.notice<=NO_WORDS)status_line(words[ui.notice],FIRE);
 }
 static uint16_t *compose_band(unsigned ms,int offset){
     top=offset;now=ms&0x7fffffffu;

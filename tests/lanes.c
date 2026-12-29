@@ -232,6 +232,13 @@ static void persistence(void){
     assert(browser.length==3&&browser.send==3&&!browser.open&&!browser.playing);
     assert(pack()==MAX_DATA&&!memcmp(nor+BANK+HEADER,storage(),MAX_DATA));
     printf("V12 %d bytes, journal %u metadata bytes, %u spans\n",MAX_DATA,writer.used,writer.count);
+    advance(FRAMES);action(VOICE,CHOIR);takes[slots[2]].origin.profile=GRAVEL;
+    assert(pack()==MAX_DATA&&storage()[3]==13&&journal_begin());
+    for(int j=0;j<2400&&journal_busy();j++)status=journal_poll();
+    assert(status==SAVED);init();assert(journal_load()==1&&project.bank[0].profile==CHOIR);
+    assert(takes[slots[2]].origin.profile==GRAVEL&&!sounding()&&!audio.run);
+    assert(pack()==MAX_DATA);storage()[3]=12;seal(MAX_DATA);assert(!unpack(MAX_DATA));
+    printf("V13 %d bytes, new phrase and take profiles restored\n",MAX_DATA);
 }
 int main(void){
     variations();offsets();silence();replacement();insertion();persistence();

@@ -219,19 +219,27 @@ static void reuse(int n){
     printf("%d polls, %d programs, %d erases, %d resumes; host snapshot %.0f us, max poll %.0f us, writer %zu B\n",
            polls,programs,erases,resumes,snapshot,worst,sizeof writer);
 }
-static void interrupted(int n){
+static void replacement(int version){
+    full();project.bpm=88;
+    if(version==13){
+        project.bank[0].profile=CHOIR;
+        takes[slots[2]].origin.profile=GRAVEL;
+    }
+}
+static void interrupted(int n,int version){
     /* Cut each sector erase, a page in every sector, the final partial
        page and the commit. The untouched full generation must still play. */
     int last=34+(n+255)/256,retries=0,blocked=0;
     for(cut=0;cut<=last;cut++){
         if(cut>34&&(cut-34)%16&&cut<last-1)continue;
-        memcpy(nor,pristine,sizeof nor);writes=0;full();project.bpm=88;
+        memcpy(nor,pristine,sizeof nor);writes=0;replacement(version);
         assert(!journal_save()&&writes==cut+1&&!pending);
         assert(!memcmp(pristine+START+BANK,nor+START+BANK,BANK));
         init();assert(journal_load()==1&&project.bpm!=88&&takes[1].n==CAP);
         assert(takes[1].pcm[CAP-1]==(int16_t)((CAP-1)*31+1));
         assert(!audio.run&&!sounding()&&writes==cut+1);
-        full();project.bpm=88;int saved_cut=cut;cut=-1;writes=0;
+        assert(pack()==n&&storage()[3]==version&&!memcmp(storage(),pristine+START+BANK+HEADER,n));
+        replacement(version);int saved_cut=cut;cut=-1;writes=0;
         if(saved_cut<=33){ /* interrupted erase with remnants, or torn intent */
             assert(journal_warning==JOURNAL_READ_ONLY&&!journal_save()&&!writes);blocked++;
         }else{
@@ -243,11 +251,14 @@ static void interrupted(int n){
             }
             assert(journal_save());
             assert(journal_warning==JOURNAL_OK);init();
-            assert(journal_load()==1&&project.bpm==88&&takes[1].n==CAP);retries++;
+            assert(journal_load()==1&&project.bpm==88&&takes[1].n==CAP);
+            assert(!audio.run&&!sounding());
+            if(version==13)assert(project.bank[0].profile==CHOIR&&takes[slots[2]].origin.profile==GRAVEL);
+            retries++;
         }
         assert(!memcmp(pristine+START+BANK,nor+START+BANK,BANK));cut=saved_cut;
     }
-    printf("V9 interruptions: %d protected ambiguous cuts, %d retries saved and reopened\n",blocked,retries);
+    printf("V%d interruptions: %d protected ambiguous cuts, %d retries saved and reopened\n",version,blocked,retries);
     /* A driver returning success on a short erase, page or commit must
        not produce SAVED. Nor may a post-commit readback mismatch. */
     silent=1;
@@ -281,9 +292,15 @@ int main(int argc,char **argv){
     assert(journal_save());int n=pack();assert(n==134791&&writer.used==2491&&writer.count==20);
     init();assert(journal_load()==1&&!audio.run);
     for(int i=0;i<3;i++){assert(takes[i].n==CAP);for(int j=0;j<CAP;j++)assert(takes[i].pcm[j]==(int16_t)(j*31+i));}
-    assert(journal_save());reuse(n);interrupted(n);
+    assert(journal_save());reuse(n);interrupted(n,9);
     nor[START+HEADER+5]^=1;init();assert(journal_load()==1&&takes[1].n==CAP&&!journal_save());
     printf("A/B journal: %d bytes, three takes, foreign, interrupted and corrupt banks checked\n",n);
+    /* Recycle a full legacy bank with a V13 predecessor. A torn replacement
+       must preserve the previous phrase, take origins and all three PCM buffers. */
+    memset(nor,255,sizeof nor);full();assert(journal_save());
+    project.bank[0].profile=GLASS_VOICE;takes[slots[2]].origin.profile=PULSE_VOICE;
+    assert(pack()==MAX_DATA&&storage()[3]==13&&journal_save());
+    memcpy(pristine,nor,sizeof nor);interrupted(MAX_DATA,13);
     if(argc==2&&!strcmp(argv[1],"--audit"))return 0;
     const char *names[]={"build/mixed.nor","build/clouds.nor","build/long.nor","build/chords.nor"};
     for(int group=0;group<4;group++){

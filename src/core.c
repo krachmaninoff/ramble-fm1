@@ -24,7 +24,7 @@ Audio audio;
 POOL Take takes[SLOTS+1];
 int slots[SLOTS];
 float samples[FRAMES];
-const char *const voices[]={"DEADPAN","WARM","CLEAR","HUSH"};
+const char *const voices[SPEECH_PROFILES]={"DEADPAN","WARM","CLEAR","HUSH","GRAVEL","GLASS","PULSE","CHOIR"};
 const char *const sections[SECTIONS]={"INTRO","VERSE","CHORUS","BREAK","BRIDGE","DROP","OUTRO","END"};
 const char alphabet[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,?!'-:; ";
 _Static_assert(sizeof alphabet-2==SPACE_CELL && SPACE_CELL==GLYPH_COLS*GLYPH_ROWS-4,"wide space key");
@@ -1285,8 +1285,8 @@ static unsigned update_crc(unsigned c,const uint8_t *bytes,int n){
     }
     return c;
 }
-static int good(Line *l){
-    if(l->n>TEXT_LIMIT||l->text[l->n]||l->profile>=SPEECH_PROFILES)return 0;
+static int good(Line *l,int version){
+    if(l->n>TEXT_LIMIT||l->text[l->n]||l->profile>=(version>=13?SPEECH_PROFILES:GRAVEL))return 0;
     for(int i=0;i<4;i++)if(l->k[i]>127)return 0;
     for(int i=0;i<l->n;i++){
         l->text[i]=upper_ascii(l->text[i]);
@@ -1320,12 +1320,19 @@ static int send_project(Sink sink,int bank,unsigned *sum){
 int stream_project(Sink sink){
     if(audio.record>=0){notice(BUSY);return 0;}
     uint8_t prefs[9];source_pack(prefs);
-    int saved=nonzero(prefs,sizeof prefs);
+    /* V13 keeps V12's byte layout and expands only the profile ID range.
+       Old readers reject the whole record rather than misplaying a voice. */
+    int extended=0;
+    for(int i=0;i<LINES;i++)extended|=project.bank[i].profile>=GRAVEL;
+    for(int i=0;i<SLOTS;i++){
+        Take *t=&takes[slots[i]];extended|=t->n&&t->origin.profile>=GRAVEL;
+    }
+    int saved=extended||nonzero(prefs,sizeof prefs);
     int bank=saved||nonzero(&library,sizeof library);
     int arranged=bank||nonzero(&lanes,sizeof lanes)||nonzero(stretch_quality,sizeof stretch_quality);
     int routes=arranged||morph_custom(),custom=routes||pattern_custom();
     int extra=0;for(int i=0;i<SLOTS;i++)for(int id=0;id<VARIATIONS;id++)extra|=library.synth[i][id].bank;
-    const uint8_t magic[]={'R','M','B',saved?12:extra?11:bank?10:arranged?9:routes?8:custom?7:6};unsigned sum=~0u;
+    const uint8_t magic[]={'R','M','B',extended?13:saved?12:extra?11:bank?10:arranged?9:routes?8:custom?7:6};unsigned sum=~0u;
     if(!sink||!send_block(sink,magic,4,&sum)||!send_project(sink,bank,&sum)||
        !send_block(sink,dimensions,sizeof dimensions,&sum)||
        (custom&&!send_block(sink,&pattern,sizeof pattern,&sum))||
@@ -1388,10 +1395,10 @@ static int valid_notes(const Lanes *v,int i,const Cuts *c){
 }
 int read_project(const uint8_t *bytes,int size,int apply){
     if(apply&&(audio.run||audio.record>=0||sounding())){notice(BUSY);return 0;}
-    if(!bytes||size<648||size>PROJECT_CAP||bytes[0]!='R'||bytes[1]!='M'||bytes[2]!='B'||bytes[3]<1||bytes[3]>12)return 0;
+    if(!bytes||size<648||size>PROJECT_CAP||bytes[0]!='R'||bytes[1]!='M'||bytes[2]!='B'||bytes[3]<1||bytes[3]>13)return 0;
     int end=size-4;unsigned sum=~update_crc(~0u,bytes,end);
     for(int j=0;j<4;j++)if(bytes[end+j]!=(uint8_t)(sum>>(j*8)))return 0;
-    static const int prefixes[]={0,634,676,739,794,V5_PREFIX,V6_PREFIX,V7_PREFIX,V8_PREFIX,V9_PREFIX,V9_PREFIX,V9_PREFIX,V12_PREFIX};
+    static const int prefixes[]={0,634,676,739,794,V5_PREFIX,V6_PREFIX,V7_PREFIX,V8_PREFIX,V9_PREFIX,V9_PREFIX,V9_PREFIX,V12_PREFIX,V12_PREFIX};
     int version=bytes[3],prefix=prefixes[version];if(size<prefix+14)return 0;
     Browser restored=factory_browser;
     if(version>=12&&!source_unpack(&restored,bytes+4+V9_PREFIX))return 0;
@@ -1453,7 +1460,7 @@ int read_project(const uint8_t *bytes,int size,int apply){
            p->grain[3]>100||p->freeze>1||p->ratio>2||p->pitch>48||p->cents_lo+256*p->cents_hi>1200)return 0;
     }
     if(q.length<1||q.length>BARS||q.bpm<50||q.bpm>180||q.loop>1)return 0;
-    for(int i=0;i<LINES;i++)if(!good(&q.bank[i]))return 0;
+    for(int i=0;i<LINES;i++)if(!good(&q.bank[i],version))return 0;
     for(int i=0;i<BARS;i++)if(q.order[i]>REST||q.section[i]>=SECTIONS||
                             !q.repeats[i]||q.repeats[i]>MAX_REPEATS)return 0;
     for(int i=0;i<3;i++)for(int j=0;j<16;j++)if(q.drums[i][j]>2)return 0;
@@ -1467,7 +1474,7 @@ int read_project(const uint8_t *bytes,int size,int apply){
             if(!n){if(!valid_cuts(&c,0,&q.detail[i])||!valid_notes(&arrangement,i,&c))return 0;continue;}
             int extra=version>=6?sizeof(Cuts):0;
             if(n>CAP||p+71+extra+2*n>end)return 0;
-            Line l;__builtin_memcpy(&l,bytes+p,71);p+=71;if(!good(&l))return 0;
+            Line l;__builtin_memcpy(&l,bytes+p,71);p+=71;if(!good(&l,version))return 0;
             if(extra){__builtin_memcpy(&c,bytes+p,extra);p+=extra;}
             else divisions(&c,n);
             if(!valid_cuts(&c,n,&q.detail[i])||!valid_notes(&arrangement,i,&c))return 0;

@@ -32,7 +32,10 @@ static void display_frame(unsigned ms){
     }
     lcd_sync();
 }
-void app_splash(void){display_frame(0);}
+/* lcd_init has already cleared the panel. Keep it dark through project
+   recall and the platform's 30 + 400 ms startup waits. Only app_frame can
+   advance the animation, so don't expose a frozen first frame here. */
+void app_splash(void){}
 #include "journal.h"
 void app_init(void){
 #if FM1B_BLE

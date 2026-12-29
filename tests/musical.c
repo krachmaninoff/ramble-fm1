@@ -235,7 +235,9 @@ static void jitter(void){
 }
 #ifdef BOARD
 static void gestures(void){
-    setup();app_init();panel(0);assert(!ui.skip&&!ui.notice);
+    /* No LCD drawing before the platform can pump frames. Our LCD stubs
+       reject any premature blit, even if it is only the first frame. */
+    setup();app_splash();app_init();ms+=430;app_ui_init();panel(0);assert(!ui.skip&&!ui.notice);
     int initial_length=project.bank[0].n;
     held_keys=1;panel(0);assert(ui.skip&&ui.notice==SAVE_PROTECTED);
     panel(0);panel(0);held_keys=0;panel(0);

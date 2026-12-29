@@ -429,6 +429,12 @@ static void articulate(Speech *s, unsigned c, unsigned next) {
         float length=tail ? .55f : pair ? .82f : s->weak ? .69f : .93f;
         if (boundary) length*=clear ? 1.10f : warm ? 1.19f : 1.24f;
         else if (clear) length*=.93f;
+        /* Time the extra voices at phoneme boundaries. Keep stop releases
+           intact, shortening or stretching only the voiced centre. */
+        if(s->profile==GRAVEL)length*=1.08f;
+        if(s->profile==GLASS_VOICE)length*=.88f;
+        if(s->profile==PULSE_VOICE)length*=s->weak?.76f:.91f;
+        if(s->profile==CHOIR)length*=1.28f;
         s->duration=(unsigned)(s->duration*length);
         /* Quadratic pitch gesture at control rate. Delay a question's rise,
          * lean into a stressed vowel, carry the apex across a diphthong. */
@@ -436,6 +442,11 @@ static void articulate(Speech *s, unsigned c, unsigned next) {
                   boundary=='.' ? -.16f : boundary==',' ? .065f : s->pitch_target-.065f;
         float arch=boundary=='?' ? -.063f : tail || s->weak ? 0 :
                    boundary=='!' ? .11f : clear ? .082f : warm ? .061f : .034f;
+        if(!boundary&&!tail&&!s->weak){
+            if(s->profile==GLASS_VOICE)arch=.13f;
+            if(s->profile==PULSE_VOICE)end=s->pitch_target-.19f;
+            if(s->profile==CHOIR)arch=.072f;
+        }
         if (pair) end=s->pitch_target+.30f*(end-s->pitch_target);
         float step=16.f/s->duration;
         s->slope=(end-s->pitch_target+4*arch)*step;
@@ -468,9 +479,40 @@ static void articulate(Speech *s, unsigned c, unsigned next) {
     }
 }
 
+/* Second bank: pitch ratio, tract scale, glottal drive and aspiration.
+   Reuse otherwise idle DEADPAN sample-hold state for a companion oscillator. */
+typedef struct {float ratio,tract,drive,air;} Colour;
+static const Colour colours[SPEECH_PROFILES]={
+    {1,1,0,0},{.94f,.952f,1.88f,.063f},{1.53f,1.10f,1.73f,.032f},{1,1.025f,.43f,.81f},
+    {.80f,.88f,1.62f,.22f},{1.35f,1.17f,1.16f,.16f},{1.08f,.99f,1.75f,.025f},{1.16f,1.02f,1.48f,.12f}
+};
+static float colour_source(Speech *s,unsigned style,float source){
+    if(style==GRAVEL){
+        /* Alternating strong/weak closures produce a rough subharmonic. */
+        if(s->phase<s->pitch)s->sample_clock^=1u;
+        return source*(s->sample_clock?1.42f:.58f);
+    }
+    if(style==GLASS_VOICE){
+        float u=s->phase*2;if(u>=1)u-=1;
+        return source*.74f+.58f*(4*u*(1-u)-.666667f);
+    }
+    if(style==PULSE_VOICE){
+        /* A clipped carrier with a short, per-phone pluck. */
+        if(!s->elapsed)s->held_sample=1;
+        s->held_sample*=.99948f;
+        float bend=s->phase-.26f;
+        float edge=bend/(.018f+(bend<0?-bend:bend));
+        return source*(.38f+.96f*s->held_sample)+.16f*(2*s->phase-1-edge);
+    }
+    s->held_sample+=s->pitch*1.498307f;
+    if(s->held_sample>=1)s->held_sample-=1;
+    float p=s->held_sample<.86f?s->held_sample*(1.f/.86f):(1-s->held_sample)*(1.f/.14f);
+    return .82f*source+.72f*(p*p-.24f);
+}
 void speech_render(Speech *s, const int controls[4], float *mono, unsigned frames) {
     unsigned style=s->profile;
-    float fundamental=(68+controls[1]*.95f)*(style==CLEAR ? 1.53f : style==WARM ? .94f : 1.f);
+    const Colour *colour=&colours[style<SPEECH_PROFILES?style:0];
+    float fundamental=(68+controls[1]*.95f)*colour->ratio;
     for (unsigned i=0; i<frames; ++i) {
         mono[i] = 0;
         if (!s->playing) continue;
@@ -490,7 +532,7 @@ void speech_render(Speech *s, const int controls[4], float *mono, unsigned frame
             float breath = controls[3]/127.f;
             /* A flat clocked fundamental: punctuation affects cadence, not pitch. */
             if (style) {
-                scale*=style==WARM ? .952f : style==CLEAR ? 1.10f : 1.025f;
+                scale*=colour->tract;
                 s->pitch_target+=s->slope;
                 s->slope+=s->curvature;
                 s->inflection+=(style==CLEAR ? .036f : .024f)*(s->pitch_target-s->inflection);
@@ -522,6 +564,7 @@ void speech_render(Speech *s, const int controls[4], float *mono, unsigned frame
                      * separately rather than lifting the entire noise bed. */
                     hiss*=style==WARM ? 1.39f : style==CLEAR ? 1.13f : .95f;
                 }
+                if(style==GLASS_VOICE)hiss*=1.28f;
                 hiss+=target*breath*.095f;
             }
             s->voice += .14f*(target-s->voice);
@@ -562,13 +605,13 @@ void speech_render(Speech *s, const int controls[4], float *mono, unsigned frame
             if (peak<0) peak=-peak;
             if (peak<.023f) source+=(1-peak*(1.f/.023f))*(style==CLEAR ? .78f : .44f);
         }
+        if(style>=GRAVEL)source=colour_source(s,style,source);
         s->low += .42f*(source-s->low);
         float excitation = 1.85f*s->voice*s->low + 1.55f*s->noise*noise;
         if (style) {
             s->breath_noise+=.28f*(noise-s->breath_noise);
-            float air=style==HUSH ? .81f+.60f*pulse : style==WARM ? .063f : .032f;
-            float voiced=style==HUSH ? .43f : style==WARM ? 1.88f : 1.73f;
-            excitation=s->voice*(voiced*s->low+air*s->breath_noise)+.91f*s->noise*noise;
+            float air=colour->air+(style==HUSH?.60f*pulse:0);
+            excitation=s->voice*(colour->drive*s->low+air*s->breath_noise)+.91f*s->noise*noise;
         }
         float delta = excitation-s->previous;
         s->previous = excitation;
