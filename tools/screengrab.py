@@ -6,7 +6,7 @@
 from pathlib import Path
 import json,os,subprocess,sys,tempfile
 from PIL import Image
-import typeface
+import package,typeface
 
 BUILD=Path('build')
 FRAMES=1800
@@ -32,15 +32,17 @@ def capture(folder):
 
 def encode(folder):
     movie=folder/'take.mp4'
+    version=package.version()
+    title=f'RAMBLE {version}'
     subprocess.run(['ffmpeg','-nostdin','-v','error','-f','rawvideo','-pix_fmt','rgb565le','-video_size','240x240',
         '-framerate','30','-i',folder/'display.rgb','-f','s16le','-ar','44100','-ac','2','-i',folder/'master.raw',
         '-vf','scale=960:960:flags=neighbor,setsar=1','-c:v','libx264','-preset','medium','-crf','13',
         '-pix_fmt','yuv420p','-af','loudnorm=I=-16:LRA=11:TP=-1.5,aresample=48000,atrim=end_sample=2880000',
-        '-ar','48000','-c:a','aac','-b:a','224k','-movflags','+faststart',movie],check=True)
+        '-ar','48000','-c:a','aac','-b:a','224k','-metadata',f'title={title}','-movflags','+faststart',movie],check=True)
     v,a=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',movie]))['streams']
     assert v['width']==v['height']==960 and int(v['nb_frames'])==FRAMES and v['r_frame_rate']=='30/1'
     assert a['channels']==2 and abs(float(a['duration'])-60)<.03
-    movie.replace(BUILD/'RAMBLE-Screengrab.mp4')
+    movie.replace(BUILD/f'RAMBLE-{version}.mp4')
 
 if __name__=='__main__':
     BUILD.mkdir(exist_ok=True);typeface.build()

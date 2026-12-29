@@ -152,9 +152,9 @@ static void action_cell(int x,int w,const char *k,const char *what){
     int hot=reaction(k),ink=hot?FIRE:0x867c;
     int split=bound(a+(w==PAIR_W?16:9),a+6,w-b-7),y=ACTION_Y-2;
     box(x,y,split,KEY_H,ink);
-    box(x+split,y,w-split,1,hot?FIRE:STEEL);
-    box(x+split,y+KEY_H-1,w-split,1,hot?FIRE:STEEL);
-    box(x+w-1,y,1,KEY_H,hot?FIRE:STEEL);
+    box(x+split,y,w-split,1,ink);
+    box(x+split,y+KEY_H-1,w-split,1,ink);
+    box(x+w-1,y,1,KEY_H,ink);
     if(hot)contact(TRIGGER,ui.changed,x,y,w,KEY_H);
     txt(x+(split-a)/2,ACTION_Y,k,BLACK);
     txt(x+split+(w-split-1-b)/2,ACTION_Y,what,hot?FIRE:PAPER);

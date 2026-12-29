@@ -37,7 +37,11 @@ static void rail(void){
             for(int y=214;y<240;y++){
                 /* Ignore the horizontal blue fringe of a lit pixel. */
                 if(y<219||y>=235||!button)assert((p[y*240+x]&0x7e0)<=3*32);
-                else if(y==219||y==234||(x-8)%78==67)assert(p[y*240+x]);
+                else if(y==219||y==234||(x-8)%78==67){
+                    /* Compare on the same scanline so CRT shading cancels. */
+                    uint16_t fill=p[y*240+x-(x-8)%78];
+                    assert(fill&&p[y*240+x]==fill);
+                }
             }
         }
         for(int j=0;j<4;j++){

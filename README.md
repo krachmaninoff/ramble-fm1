@@ -10,7 +10,7 @@ Type a sentence. Let a second voice answer it over a beat. Record one word, free
 
 ## First sound
 
-[Watch the one-minute screen capture](docs/RAMBLE-Screengrab.mp4) · Pick **F E E** on the character grid, follow the word suggestions to **FEEL THE BEAT**, then add **!**. Change the voice, freeze a vowel and resample the mix.
+[Watch RAMBLE 1.1.0](docs/RAMBLE-1.1.0.mp4) · Pick **F E E** on the character grid, follow the word suggestions to **FEEL THE BEAT**, then add **!**. Change the voice, freeze a vowel and resample the mix.
 
 **SEL speaks one line. PLAY starts the song.** While typing, PLAY previews your draft without starting the drums. Tap again to stop the preview. If a beat is already running, it keeps going.
 
@@ -36,7 +36,7 @@ RAMBLE 1.1.0 targets the M-VAVE FM-1 (`FM-1_62873104`). Back up your work using 
 
 Download `RAMBLE-1.1.0.fwsc` and `SHA256SUMS` from the [1.1.0 release](https://github.com/krachmaninoff/ramble-fm1/releases/tag/v1.1.0). On Windows, compare `Get-FileHash .\RAMBLE-1.1.0.fwsc -Algorithm SHA256` with the matching entry in `SHA256SUMS`. With an existing M-Bootloader, choose the normal firmware update in [M-Flasher](https://github.com/jvitkauskas/m-flasher), never **Flash Bootloader**. Keep power connected until the update finishes. Stop on any model or verification error. To leave RAMBLE, use the included update loader with another compatible package. Switching back does not restore lost data.
 
-The maker confirmed the eight-voice build on an FM-1 before the final startup timing change. The original [1.0.0 package](firmware/RAMBLE-1.0.0.fwsc) was installed from stock V15 and custom firmware, reported USB identity `FM-1_62873104` and successfully installed another firmware afterward. The two flash-chip profiles were tested separately in emulation.
+The maker confirmed the eight-voice build and startup timing on an FM-1 before the final button outline color adjustment. The original [1.0.0 package](firmware/RAMBLE-1.0.0.fwsc) was installed from stock V15 and custom firmware, reported USB identity `FM-1_62873104` and successfully installed another firmware afterward. The two flash-chip profiles were tested separately in emulation.
 
 After fetching the pinned dependencies with `python tools/deps.py`, check the downloaded package offline from the repository root. Replace `SHA256_FROM_RELEASE` with the 64-character digest from `SHA256SUMS`:
 
@@ -211,7 +211,7 @@ For the browser player, stop after the second command and open `build/player/ind
 
 With FFmpeg and FFprobe installed, run `uv run tools/film.py` for the feature tour or add `--trailer` for the one-minute cut. To play the score, import `build/Afterimage.rmb` under **Projects**.
 
-For the uninterrupted screen capture, run `uv run tools/screengrab.py`. It records the native screen and stereo output to `build/RAMBLE-Screengrab.mp4`.
+For the uninterrupted screen capture, run `uv run tools/screengrab.py`. It records the native screen and stereo output to `build/RAMBLE-1.1.0.mp4`.
 
 For virtual boot, audio load and interrupted-save checks, replace `<package>` with the generated `.fwsc` path:
 
