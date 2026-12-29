@@ -4,6 +4,7 @@
   "kinds": ["other"],
   "devices": ["m-vave-fm-1"],
   "image": "docs/card.png",
+  "video": "https://raw.githubusercontent.com/krachmaninoff/ramble-fm1/main/docs/RAMBLE-Trailer.mp4",
   "color": "#52EFFF",
   "sounds": "none – all synthesised",
   "verify": "hub-7e52c5e6"

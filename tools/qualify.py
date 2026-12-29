@@ -24,6 +24,7 @@ allowed={'.gitflow','.gitignore','.gitattributes','CONTRIBUTING.md','README.md',
 extensions={'board':{'.c','.h'},'src':{'.c','.h'},'web':{'.js','.html'},'tests':{'.c','.py','.mjs'},'tools':{'.py'}}
 illustrations={'docs/speech.png','docs/performance.png','docs/card.png','docs/ramble.png'}
 release_files={
+    'docs/RAMBLE-Trailer.mp4':'326a4b48b45a49e815e1b1dba01c6e8f224cf906397130b67cb197f1c254baeb',
     'firmware/RAMBLE-1.0.0.fwsc':'af14ac2a03e4e2e5cba5165f64989b0b5bb6e0f927a3dcae3f33fdfcb19c6ba6',
     'docs/RAMBLE-Cheat-Sheet.pdf':'bc0e34e43382061d29e0d53ffd3d70e2332e226ad6e528e4c83eeeff8a751844',
     'docs/RAMBLE.pdf':'fd894b5a0a80c209f5f3358a3300fceb07c2b4a8a53495ec7dab97b37e2652fd',

@@ -52,7 +52,7 @@ def committed_inputs(revision):
         require(got == oid and kind == b'blob', 'Git object order mismatch')
         cursor = end + 1 + int(size)
         body = contents[end+1:cursor]
-        if not name.endswith(('.png','.pdf','.fwsc')):body=body.replace(b'\r\n', b'\n')
+        if not name.endswith(('.png','.pdf','.fwsc','.mp4')):body=body.replace(b'\r\n', b'\n')
         hashes[name] = hashlib.sha256(body).hexdigest()
         cursor += 1
     return commit, hashes
