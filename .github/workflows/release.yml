@@ -1,0 +1,53 @@
+name: RAMBLE release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: github.event.created && !github.event.deleted && !github.event.forced && github.ref != 'refs/tags/v1.0.0'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Require a new stable version at the main tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          main=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [[ $(git rev-parse HEAD) != "$main" ]]; then
+            echo 'Push main first, then tag its current commit.' >&2
+            exit 1
+          fi
+          python3 -B tools/release.py check-tag "$GITHUB_REF_NAME"
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
+          if grep -Fxq -- "$GITHUB_REF_NAME" <<< "$releases"; then
+            echo 'A release already exists for this tag.' >&2
+            exit 1
+          fi
+
+  build:
+    needs: validate
+    uses: zvenson/fm1-build/.github/workflows/build.yml@v1
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    with:
+      sdk: true
+      build: |
+        python3 -m pip install Pillow==13.0.0 ziglang==0.15.2
+        python3 -B tools/release.py build "$GITHUB_REF_NAME"
+      test: python3 -B tools/release.py test "$GITHUB_REF_NAME"
+      tests-block: true
+      packages: build/release/RAMBLE-*.fwsc

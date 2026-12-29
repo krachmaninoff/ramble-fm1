@@ -4,4 +4,23 @@ Use `./flow.cmd config list` on Windows. The launcher passes the classic `.gitfl
 
 `main` holds approved production releases. Integrate tested `feature/*` work into `develop`. Cut `release/*` from `develop`, merge approved releases into `main` and back into `develop`. Start `hotfix/*` from `main` and integrate both ways. Publish only by explicit authorization.
 
-Bootstrap: the private repository started empty on `feature/ramble-core`. Establish the first snapshot only after local candidate checks and owner authorization. Anchor `develop` at that snapshot and start candidate stabilization. Create `main` at the first approved production release. Do not initialize a separate history for the speech engine. Release automation belongs to a later, hardware-qualified milestone.
+## Signed FM-1 releases
+
+The owner publishes by pushing a **new stable `vMAJOR.MINOR.PATCH` tag** at the current GitHub `main` tip. Push `main` first. The tag supplies the release version, including the boot screen and USB firmware text. Ordinary local builds use `VERSION`. The original `v1.0.0` and its files in `firmware/` are historical; never move that tag.
+
+Rehearse from the repository root with Git, Node.js, Python 3.12+ and `uv`. Substitute the intended tag in both commands. Start with no `build/release/` directory; move any previous rehearsal output aside first.
+
+```sh
+uv run --no-project --with pillow==13.0.0 --with ziglang==0.15.2 python -B tools/release.py build v1.0.1
+uv run --no-project --with pillow==13.0.0 --with ziglang==0.15.2 python -B tools/release.py test v1.0.1
+```
+
+These commands build the Session profile from source, run host, board and linked player checks, and validate the single `build/release/RAMBLE-1.0.1.fwsc` with the offline M-Flasher parser. Complete device testing before pushing the tag. A tag push authorizes immediate publication.
+
+[The Firmware Hub workflow](https://thefirmwarehub.com/kb/#sign) runs the same commands on Ubuntu, using the supplied AC79 SDK and RAMBLE's pinned pi32v2 LLVM. After tests pass, it attests the package and publishes it with `SHA256SUMS`. Verify the downloaded file with GitHub CLI:
+
+```sh
+gh attestation verify RAMBLE-1.0.1.fwsc --repo krachmaninoff/ramble-fm1 --signer-workflow zvenson/fm1-build/.github/workflows/build.yml --source-ref refs/tags/v1.0.1
+```
+
+Compare its SHA-256 with the tested package. Never replace the attested asset by hand.

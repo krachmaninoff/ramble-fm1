@@ -28,7 +28,7 @@ release_files={
     'docs/RAMBLE-Cheat-Sheet.pdf':'bc0e34e43382061d29e0d53ffd3d70e2332e226ad6e528e4c83eeeff8a751844',
     'docs/RAMBLE.pdf':'fd894b5a0a80c209f5f3358a3300fceb07c2b4a8a53495ec7dab97b37e2652fd',
 }
-allowed.add('firmware/SHA256SUMS')
+allowed.update({'firmware/SHA256SUMS','.github/workflows/release.yml'})
 
 def require(value,reason):
     if not value:raise SystemExit(reason)
