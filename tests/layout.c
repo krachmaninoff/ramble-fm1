@@ -28,11 +28,11 @@ static void rail(void){
     for(int preview=0;preview<2;preview++){
         if(preview){action(ACCEPT,1);render(256);}
         count=0;uint16_t *p=draw(8100+preview*33);
-        /* Look at actual RGB565 output: the two rules are coextensive and
-           each outlined button has uninterrupted caps with equal gutters. */
+        /* One divider before the knobs. Leave the gutter above the outlined
+           actions clear, even during preview. */
         for(int x=0;x<240;x++){
             int inside=x>=8&&x<232;
-            assert(!!p[169*240+x]==inside&&!!p[213*240+x]==inside);
+            assert(!!p[169*240+x]==inside&&!p[213*240+x]);
             int button=inside&&(x-8)%78<68;
             for(int y=214;y<240;y++){
                 /* Ignore the horizontal blue fringe of a lit pixel. */
@@ -53,6 +53,32 @@ static void rail(void){
         }
     }
 }
+/* A preview must not take over the preset legend or shift the physical
+   knobs. Check the fully composited screen, including the last text row. */
+static void draft(void){
+    static uint16_t before[240*240];
+    init();ui.reduce=1;count=0;
+    memcpy(before,draw(8200),sizeof before);
+    action(EDIT,1);count=0;
+    uint16_t *p=draw(8240);
+    assert(!memcmp(before+169*240,p+169*240,44*240*sizeof *p));
+    while(project.bank[0].n)action(ERASE,1);
+    for(int grid=0;grid<2;grid++){
+        count=0;p=draw(8300+grid*33);int ink=0;
+        for(int y=grid?29:53;y<(grid?44:68);y++)for(int x=18;x<110;x++)ink+=!!p[y*240+x];
+        assert(ink>60&&!project.bank[0].n&&!ui.caret[0]);
+        action(GRID,1);
+    }
+    for(int i=0;i<TEXT_LIMIT;i++)action(TYPE,"HELLO WORLD "[i%12]);
+    count=0;memcpy(before,draw(8400),sizeof before);
+    action(PLAY,1);for(int i=0;i<32;i++)render(256);
+    count=0;p=draw(8600);
+    assert(preview_line()==1&&!audio.run&&ui.caret[0]==TEXT_LIMIT);
+    assert(!memcmp(before+27*240,p+27*240,24*240*sizeof *p));
+    assert(!memcmp(before+89*240,p+89*240,17*240*sizeof *p));
+    assert(memcmp(before+107*240,p+107*240,14*240*sizeof *p));
+    assert(!memcmp(before+124*240,p+124*240,89*240*sizeof *p));
+}
 static void view(void){
     for(int detail=0;detail<=1;detail++)for(int power=0;power<=5;power++){
         ui.detail=detail;ui.power=power;count=0;draw(8000+33*views++);assert(count);
@@ -64,7 +90,7 @@ static void snapshot(FILE *f){
     assert(fwrite(p,2,240*240,f)==240*240);
 }
 int main(void){
-    rail();
+    rail();draft();
     init();view();action(ACCEPT,1);render(256);view();action(EDIT,1);view();action(GRID,1);view();action(HOME,1);render(256);
     action(SONG,1);view();action(QUEUE,1);view();action(PHRASES,1);view();
     action(HOME,1);action(TRACK,1);view();action(TRACK,1);

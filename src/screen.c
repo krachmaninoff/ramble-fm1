@@ -15,7 +15,9 @@ enum { H=80 };
 #else
 enum { H=240 };
 #endif
-enum { BLACK=0, PAPER=0xefbf, ASH=0x9e3c, DIM=0x6497, LINE=0x11ac, SHADE=0x08e7,
+/* Quiet type and controls share a cool neutral ramp. Keep saturated blue
+   in the signal, cyan on the current focus and live gestures. */
+enum { BLACK=0, PAPER=0xefbf, ASH=0xadfa, DIM=0x8496, LINE=0x2968, SHADE=0x10e5,
        FIRE=0x577f, ALERT=0xfb28, ICE=0xb7bf, GLASS=0x34df, STEEL=0x2356,
        SMALL=0, BODY=1, TITLE=2 };
 /* A single 224 px safe area. The four physical knobs share one baseline;
@@ -128,14 +130,14 @@ static void key(int x,int y,const char *k,const char *what){
     check_key(x,y,key_width(k,what),k,what);
 #endif
     if(cmd){
-        int w=width(k,0),c=ui.flash&&ui.changed==cmd?PAPER:FIRE;
+        int w=width(k,0),c=ui.flash&&ui.changed==cmd?FIRE:ASH;
         if(ui.changed==cmd)contact(TRIGGER,cmd,x,y,w,13);
-        txt(x,y,k,c);box(x,y+13,w,1,ui.changed==cmd&&ui.flash?FIRE:STEEL);
+        txt(x,y,k,c);box(x,y+13,w,1,ui.changed==cmd&&ui.flash?FIRE:DIM);
         txt(x+w+6,y,what,PAPER);return;
     }
     int push=reaction(k),w=width(k,0)+8;box(x,y-2,w,16,push?FIRE:SHADE);
     if(push)contact(TRIGGER,ui.changed,x,y-3,w,17);
-    txt(x+4,y,k,push?BLACK:FIRE);txt(x+w+5,y,what,PAPER);
+    txt(x+4,y,k,push?BLACK:ASH);txt(x+w+5,y,what,PAPER);
 }
 static void right_key(int y,const char *k,const char *what){key(RIGHT-key_width(k,what),y,k,what);}
 static void pair_at(int y,const char *a,const char *b,const char *c,const char *d){
@@ -149,7 +151,7 @@ static void action_cell(int x,int w,const char *k,const char *what){
 #ifdef CHECK_LAYOUT
     check_key(x,ACTION_Y,w,k,what);
 #endif
-    int hot=reaction(k),ink=hot?FIRE:0x867c;
+    int hot=reaction(k),ink=hot?FIRE:ASH;
     int split=bound(a+(w==PAIR_W?16:9),a+6,w-b-7),y=ACTION_Y-2;
     box(x,y,split,KEY_H,ink);
     box(x+split,y,w-split,1,ink);
@@ -160,23 +162,21 @@ static void action_cell(int x,int w,const char *k,const char *what){
     txt(x+split+(w-split-1-b)/2,ACTION_Y,what,hot?FIRE:PAPER);
 }
 static void footer(const char *a,const char *b,const char *c,const char *d){
-    rule(ACTION_RULE);
     /* Two columns have room for the longest modifier + action (103 px). */
     action_cell(INSET,PAIR_W,a,b);action_cell(RIGHT-PAIR_W,PAIR_W,c,d);
 }
 static void three_keys(const char *a,const char *b,const char *c,const char *d,const char *e,const char *f){
-    rule(ACTION_RULE);
     action_cell(INSET,ACTION_W,a,b);action_cell(INSET+ACTION_STEP,ACTION_W,c,d);
     action_cell(RIGHT-ACTION_W,ACTION_W,e,f);
 }
 #ifdef RAMBLE_LINK
 static void one_key(const char *k,const char *what){
-    rule(ACTION_RULE);action_cell(120-PAIR_W/2,PAIR_W,k,what);
+    action_cell(120-PAIR_W/2,PAIR_W,k,what);
 }
 #endif
 static int step(void){return audio.step*14+(int)(audio.clock*14/(RATE*15));}
 static void head(const char *title,const char *status){
-    tag(INSET,5,title,PAPER);if(status)end(RIGHT,7,status,FIRE);rule(27);
+    tag(INSET,5,title,PAPER);if(status)end(RIGHT,7,status,ASH);
     if(audio.run)box(INSET,27,step(),1,FIRE);
 }
 static void tracks(void){
@@ -191,23 +191,21 @@ static void tracks(void){
         if(level)box(x[i]+(w-level)/2,24,level,1,FIRE);
     }
 }
-static void control(int y,int j,const char *name,const char *value,int pos,int max){
-    int x=INSET+CELL*j,hot=ui.changed==KNOB+j&&ui.flash;
-    int compact=y<160;
-    if(!j){rule(y);if(compact)rule(189);}
+static void knob(int j,const char *name,const char *value,int pos,int max){
+    int y=RAIL_Y,x=INSET+CELL*j,hot=ui.changed==KNOB+j&&ui.flash;
+    if(!j)rule(y);
     char code[]={'K','1'+j,0};
     int center=x+CELL/2,tag_w=width(code,SMALL)+4;
-    int left=center-(width(name,SMALL)+tag_w)/2,caption=y+(compact?5:7);
-    txt(left,caption,code,hot?FIRE:DIM);txt(left+tag_w,caption,name,hot?FIRE:ASH);
+    int left=center-(width(name,SMALL)+tag_w)/2,caption=y+7;
+    txt(left,caption,code,hot?FIRE:ASH);txt(left+tag_w,caption,name,hot?FIRE:ASH);
     int size=width(value,BODY)>48?SMALL:BODY;
-    mid(center,y+(compact?20:23)+(size==SMALL?1:0),size,value,hot?FIRE:PAPER);
+    mid(center,y+23+(size==SMALL?1:0),size,value,hot?FIRE:PAPER);
     if(hot&&max){
         int n=bound(pos,0,max)*46/max;
         box(x+4,y,48,1,STEEL);box(x+4,y,n+2,1,FIRE);
         contact(VALUE,j,x+4+n,y,2,1);
     }
 }
-static void knob(int j,const char *name,const char *value,int pos,int max){control(RAIL_Y,j,name,value,pos,max);}
 static void dial(int j,const char *s,int v,int max,const char *unit){knob(j,s,number(v,1,unit),v,max);}
 static void ticks(int y){
     if(audio.run)box(8+step(),y,6,2,FIRE);
@@ -229,6 +227,7 @@ static void sentence(const Line *l,int y,int caret,int active,int rows){
     }
     for(int j=rows;j<=row;j++)if(point>=lines[j])first=lines[j-rows+1];
     int x=8,base=y;
+    if(!l->n&&caret>=0)label(x+5,y,BODY,"TYPE A LINE",DIM,RIGHT);
     if(first)box(2,y+2,2,6,ASH);
     for(int j=first;j<=l->n;j++){
         if(j<l->n&&x+font(size)[idx(l->text[j])].advance>224){x=8;base+=18;}
@@ -239,9 +238,9 @@ static void sentence(const Line *l,int y,int caret,int active,int rows){
             if(hot)box(x,base+(size==TITLE?22:14),w,1,caret>=0?ICE:FIRE);x+=w;}
     }
 }
-static void voice_controls(const Line *l,int y){
+static void voice_controls(const Line *l){
     static const char *names_k[]={"RATE","PITCH","FORM","AIR"};
-    for(int j=0;j<4;j++)control(y,j,names_k[j],num(l->k[j]),l->k[j],127);
+    for(int j=0;j<4;j++)dial(j,names_k[j],l->k[j],127,"");
 }
 static void suggestions(void){
     int n=low(SUGGEST_LIMIT,ui.choices.count);
@@ -266,21 +265,21 @@ static void voice_edit(const Line *l,int speaking){
     tag(INSET,5,"VOICE",PAPER);txt(66,7,"LINE",ASH);txt(96,7,id(ui.focus),PAPER);
     end(RIGHT,7,number(l->n,1," / 64"),l->n==TEXT_LIMIT?ALERT:ASH);
     label(INSET,29,TITLE,voices[l->profile],ui.changed==VOICE&&ui.flash?FIRE:PAPER,123);
-    if(speaking||meters[0]>.0001f)stratum(39,11);
-    else right_key(33,"PRESET","VOICE");
-    if(speaking&&!same){txt(8,49,"PLAY",FIRE);txt(40,49,id(audio.id),PAPER);}
-    sentence(l,l->n>54?61:68,ui.caret[ui.focus],same,3);
-    if(speaking){
-        Speech *s=&audio.speech;
-        int count=high(1,audio.current.phones.count),duration=high(1,s->duration);
-        int progress=(s->cursor*226+s->elapsed*226/duration)/count;
-        box(7,120,bound(progress,1,226),2,ICE);
+    right_key(33,"PRESET","VOICE");
+    if(speaking&&!same){txt(119,7,"PLAY",FIRE);txt(149,7,id(audio.id),PAPER);}
+    sentence(l,53,ui.caret[ui.focus],same,3);
+    /* The trace lives below the draft, never in the voice selector. Leave
+       three complete text rows available at the 64-character limit. */
+    if(speaking||meters[0]>.0001f){
+        int r=l->n>54?7:l->n>27?15:23;
+        strands(0,INSET,RIGHT-INSET-1,121-r,r,r<=12);
     }
-    suggestions();voice_controls(l,148);
+    suggestions();
     char rank[]={'1'+ui.choice,'/','0'+ui.choices.count,0};
-    pair_at(196,"SELECT",ui.choices.count?rank:"-","LFO","CHARS");
+    pair_at(AUX,"SELECT",ui.choices.count?rank:"-","LFO","CHARS");
     const char *verb=ui.choices.count?"ADD":"-";
-    key(120-key_width("SEL",verb)/2,196,"SEL",verb);
+    key(120-key_width("SEL",verb)/2,AUX,"SEL",verb);
+    voice_controls(l);
     three_keys("PLAY",speak_label(),"OCT-","DEL","EDIT","EXIT");
 }
 static void voice(void){
@@ -292,22 +291,22 @@ static void voice(void){
 #endif
     if(ui.edit){
         if(!ui.grid){voice_edit(l,playing&&audio.speech.playing);return;}
-        tag(7,5,"CHARACTERS",PAPER);txt(100,7,"LINE",ASH);txt(130,7,id(ui.focus),PAPER);
-        end(233,7,number(l->n,1," / 64"),ASH);rule(24);
-        sentence(l,29,ui.caret[ui.focus],audio.preview==ui.focus+1&&matches(l->text,audio.current.line.text),2);rule(67);
+        tag(INSET,5,"CHARACTERS",PAPER);txt(100,7,"LINE",ASH);txt(130,7,id(ui.focus),PAPER);
+        end(RIGHT,7,number(l->n,1," / 64"),ASH);
+        sentence(l,29,ui.caret[ui.focus],audio.preview==ui.focus+1&&matches(l->text,audio.current.line.text),2);
         for(int i=0;i<=SPACE_CELL;i++){
             int x=6+i%GLYPH_COLS*19,y=73+i/GLYPH_COLS*24,w=i==SPACE_CELL?75:18;
             int selected=i==ui.pick;
             if(selected){cap(x,y,w,21,FIRE,ui.flash>160&&ui.changed==ACCEPT&&!ui.reduce);contact(FOCUS,i,x,y,w,21);}
-            if(i==SPACE_CELL&&!selected)edge(x,y,w,21,STEEL);
+            if(i==SPACE_CELL&&!selected)edge(x,y,w,21,DIM);
             char s[]={alphabet[i],0};mid(x+w/2,y+3,BODY,i==SPACE_CELL?"SPACE":s,selected?BLACK:PAPER);
             if(selected&&ui.flash>80&&!ui.reduce)box(x,y+21,w,1,color(0,FIRE,ui.flash/16));
         }
-        rule(168);pair_at(174,"K1","CHARACTER","ALGO","CURSOR");key(94,174,"K2","ROW");
+        rule(RAIL_Y);pair_at(174,"K1","CHARACTER","ALGO","CURSOR");key(94,174,"K2","ROW");
         pair_at(197,"SEL","INSERT","EDIT","DONE");key(94,197,"OCT-","DEL");
         footer("LFO","BACK TO TEXT","PLAY",speak_label());return;
     }
-    tracks();rule(28);
+    tracks();
     txt(8,34,"LINE",ASH);txt(38,34,id(ui.focus),PAPER);txt(66,34,voices[l->profile],ASH);
     if(audio.preview)end(RIGHT,34,"PREVIEW",FIRE);
     else if(answering)end(RIGHT,34,"ANSWER",FIRE);
@@ -319,7 +318,7 @@ static void voice(void){
     if(audio.run){txt(8,AUX,queued_line()>=0?"QUEUED":"NEXT",ASH);txt(56,AUX,id(next_line()),queued_line()>=0?FIRE:PAPER);
         end(RIGHT,AUX,number(project.bpm,1," BPM"),ASH);}
     else pair_at(AUX,"ARP","PHRASES","SEQ","SONG");
-    voice_controls(l,RAIL_Y);
+    voice_controls(l);
     if(audio.run)box(INSET,RAIL_Y,step(),1,GLASS);
     three_keys("EDIT","TYPE","SEL",preview_line()==ui.focus+1?"STOP":"SPEAK","PLAY",audio.run?"STOP":"SONG");
 }
@@ -386,7 +385,7 @@ static void bank(void){
     if(ui.detail)pair_at(AUX,"ENV","UNDO","SEL","CLEAR");
     else pair_at(AUX,"ENV","COPY","OCT+",q==focus?"UNQUEUE":"QUEUE");
     {
-        rule(168);Line *l=&project.bank[focus];
+        rule(RAIL_Y);Line *l=&project.bank[focus];
         int uses=phrase_uses(focus);
         txt(8,178,uses>1?"SHARED LINE":l->n?"VOICE":"NEW LINE",FIRE);
         end(232,178,number(uses,1," IN SONG"),ASH);
@@ -398,13 +397,13 @@ static void bank(void){
                 box(x,186-h,2,h,(unsigned)j==audio.speech.character&&focus==play&&audio.speech.playing?PAPER:GLASS);
             }
             label(8,194,1,l->text,PAPER,233);
-        }
+        }else label(INSET,194,BODY,"SEL TO WRITE",ASH,RIGHT);
     }
     footer("SEL","EDIT","PLAY","HEAR");
 }
 static void morph_page(void){
     MorphView v=morph_view(ui.track,ui.param);int range=v.high-v.low;
-    tracks();rule(28);label(7,34,1,"MORPH",PAPER,85);txt(89,36,morph_names[ui.param],ASH);
+    tracks();label(7,34,1,"MORPH",PAPER,85);txt(89,36,morph_names[ui.param],ASH);
     end(232,36,!v.enabled?"OFF":v.hold?"HOLD":"LOOP",FIRE);
     int a=136-68*(v.a-v.low)/range,b=136-68*(v.b-v.low)/range;
     for(int r=0;r<5;r++)for(int x=0;x<=220;x+=6)dot(10+x,136-r*17,STEEL);
@@ -434,7 +433,7 @@ static void pattern_page(void){
     static const char *dirs[]={"FWD","REV","BOUNCE","JUMP"};
     static const char *order[]={"UP","DOWN","UP/DN","AS KEY","RANDOM"};
     int mode=ui.pattern,part=ui.track-2,active=pattern_active();
-    tracks();rule(28);label(7,33,1,pages[mode-EUCLID],PAPER,110);end(232,35,active?"ACTIVE":"BROWSE",active?FIRE:ASH);
+    tracks();label(7,33,1,pages[mode-EUCLID],PAPER,110);end(232,35,active?"ACTIVE":"BROWSE",active?FIRE:ASH);
     int a=pattern_dial(0),b=pattern_dial(1),c=pattern_dial(2),d=pattern_dial(3);
     if(mode==EUCLID){
         int lane=pattern_lane();EuclidRow *r=&pattern.row[lane];PatternTrace *trace=pattern_live.row+lane;
@@ -518,7 +517,7 @@ static void pattern_page(void){
 static void row(void){
     int part=ui.track-2,ref=lane_edit_ref(),playing=lane_position(ui.track);
     if(audio.ref[ui.track]!=ref)playing=-1;
-    tracks();rule(28);
+    tracks();
     txt(7,35,ui.steps?"STEPS":"RHYTHM",PAPER);
     if(lane_editor())end(233,35,number(ref+1,2," / SONG"),ASH);
     else if(audio.run&&audio.ref[ui.track]!=ref){txt(113,35,"PLAY",FIRE);txt(142,35,id(audio.ref[ui.track]),PAPER);end(233,35,"EDIT 01",ASH);}
@@ -715,7 +714,7 @@ static void instrument(void){
         tag(INSET,5,engines[p->mode],changed?ICE:FIRE);txt(79,7,"TRACK",ASH);txt(115,7,names[ui.track],PAPER);
         end(RIGHT,7,active?(p->mode==GRAIN&&p->freeze?"FROZEN":"PLAYING"):"STOPPED",active?FIRE:ASH);
     }else{
-        tracks();rule(28);label(7,34,1,engines[p->mode],PAPER,119);
+        tracks();label(7,34,1,engines[p->mode],PAPER,119);
         if(active)end(233,36,"PLAYING",FIRE);
         else end(233,36,h->running?engines[h->mode]:"STOPPED",ASH);
     }
@@ -785,7 +784,6 @@ static void instrument(void){
     const char *verb=active?(p->mode==GRAIN?(p->freeze?"RELEASE":"FREEZE"):"STOP"):"HEAR";
     const char *right=p->mode==STRETCH?"OCT+ REC":"OCT-",*what=p->mode==STRETCH?"BAKE":"MORE";
     /* Leave a clear four-pixel gutter on each side of the rotary legend. */
-    rule(ACTION_RULE);
     int left=p->mode==STRETCH?62:76,rotary=66,gap=4;
     action_cell(INSET,left,"SEL",verb);
     action_cell(INSET+left+gap,rotary,"SELECT","MODE");
@@ -824,7 +822,7 @@ static void mixer(void){
 }
 static void effects(void){
     Mixer *m=&project.mix;Strip *s=m->channel+ui.track;
-    tracks();rule(28);label(7,34,1,ui.bus==2?"FILTER":ui.bus==3?"DELAY":"PLATE",PAPER,120);
+    tracks();label(7,34,1,ui.bus==2?"FILTER":ui.bus==3?"DELAY":"PLATE",PAPER,120);
     if(ui.bus==4&&m->hold)end(233,36,"FROZEN",FIRE);
     else if(s->flags&BYPASS)end(233,36,"FX OFF",ASH);
     box(8,142,224,1,LINE);

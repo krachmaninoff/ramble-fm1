@@ -90,7 +90,7 @@ def song():
               'Start with the two-bar example. Change the\n'
               'reply, give the drums a bar to themselves,\n'
               'then bring the reply back to close the loop.',
-              'Turn SELECT to browse. Press SEL for the action shown on screen.')
+              'The cursor marks your draft. The wave below it follows the voice you hear.')
     p.still(0,capture('tour',1004),'01    SEL   /   PREVIEW')
     p.still(1,frame(110),'02    CHARACTERS')
     p.still(2,frame(176),'03    PHRASES')
@@ -103,12 +103,12 @@ def song():
             'tone and air for that line. In the text editor,\n'
             'PLAY previews the current line once.')
     p.block(1, '02   Edit the reply',
-            'Press EDIT. The keys type A–Z and the last\n'
-            'key adds a space. ALGO moves the cursor.\n'
-            'Hold OCT− to erase. SELECT browses up to\n'
-            'nine suggestions. Press SEL to accept one.\n'
-            'To add “!” press LFO. Find the mark with K1\n'
-            'and K2. Press SEL to insert, EDIT to finish.')
+            'Press EDIT. Type at the cursor. The last key\n'
+            'adds a space. ALGO moves the cursor. Hold\n'
+            'OCT− to erase. SELECT browses up to nine\n'
+            'suggestions. SEL accepts the cyan word.\n'
+            'LFO opens the grid. Pick “!” with K1 and K2.\n'
+            'SEL inserts it. Press EDIT to finish.')
     p.block(2, '03   Check the phrase bank',
             'From VOICE press ARP for PHRASES. Turn\n'
             'SELECT to 02. PLAY loops just this phrase\n'
@@ -369,7 +369,7 @@ def cheat():
     for i,(src,n,title) in enumerate([('tour',1122,'DRAFT PREVIEW'),('band',44,'DRUMS'),('relay',734,'GRAIN'),('showcase',1265,'MORPH')]):
         p.still(i,capture(src,n),title)
     p.block(0,'Write and speak',
-            'EDIT types A–Z and space. ALGO moves the\ncaret. PRESETS changes voice. OCT− erases.\nSELECT browses words; SEL inserts. LFO\nopens the grid. K1 picks a glyph, K2 a row.\nARP opens phrases. SEQ opens the song.\nOCT+ with EDIT opens the master scope.')
+            'EDIT opens the draft. Type at the cursor.\nALGO moves it. OCT− erases. PRESETS picks\na voice. PLAY previews the draft. SELECT\nbrowses suggestions; SEL inserts a word.\nLFO opens the grid. K1 picks a character,\nK2 a row. SEL inserts. LFO returns to text.')
     p.block(1,'Make the beat',
             'On DRUMS use K1 tempo, K2 style, K3 part,\nK4 kit. SELECT picks the lane. White keys\ntoggle steps. Tap SEQ during play for a fill.\nOn a synth, SEQ opens STEPS. K2 sets pitch,\nK3 writes a part, K4 picks the voice. Undo\na pattern edit with OCT− and ENV.')
     p.block(2,'Capture and bend',
@@ -387,7 +387,7 @@ def cheat():
 
 
 def screen_map():
-    p=Sheet(3,'Screen map','Follow the solid selection to edit. Outlines\nshow queued changes. Fine blue traces follow\nthe sound. The last pair simulates Session.',
+    p=Sheet(3,'Screen map','Cyan marks focus. The trace below your draft\nfollows speech. At the bottom, read each key\nwith its action. The last pair simulates Session.',
             'OCT+ with ARP: local sources. OCT+ with SAVE: working project. HOME cancels.',total=3)
     shots=[('tour',1004,'PREVIEW','SEL speaks one line.'),('relay',312,'SUGGESTIONS','SEL accepts a word.'),
            ('demo',176,'PHRASES','PLAY loops this line.'),('demo',1020,'SONG','OCT+ queues a row.'),

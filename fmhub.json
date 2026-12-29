@@ -1,11 +1,11 @@
 {
-  "what": "Offline text-to-speech for the FM-1. Type a line, preview it in one of eight voices and arrange up to eight phrases over drums and three synth or sample tracks. Record a word, play its syllables, freeze a vowel or stretch it into a pad.",
+  "what": "Offline text-to-speech for the FM-1. Write with word suggestions or the character grid. Preview eight voices, arrange phrases over drums and three synth or sample tracks, then record a line and play its syllables, freeze a vowel or stretch it into a pad.",
   "author": "krachmaninoff",
   "kinds": ["other"],
   "devices": ["m-vave-fm-1"],
   "image": "docs/card.png",
   "cheat": "https://raw.githubusercontent.com/krachmaninoff/ramble-fm1/main/docs/RAMBLE-Cheat-Sheet.pdf",
-  "video": "https://raw.githubusercontent.com/krachmaninoff/ramble-fm1/main/docs/RAMBLE-1.1.0.mp4",
+  "video": "https://raw.githubusercontent.com/krachmaninoff/ramble-fm1/main/docs/RAMBLE-1.1.1.mp4",
   "color": "#52EFFF",
   "sounds": "none – all synthesised",
   "verify": "hub-7e52c5e6"
