@@ -639,7 +639,7 @@ static void recording_page(void){
             prev[k]=at;
         }
     }
-    if(top<149)develop_wave(0);
+    if(top<149)develop_wave();
     box(10+extent,61,1,88,ALERT);
     for(int j=0;j<4;j++)box(7+extent+j,61+j,7-j*2,1,ALERT);
     strands(TRACE_REC,10,220,171,18,1);
@@ -1146,20 +1146,42 @@ static uint16_t *compose_band(unsigned ms,int offset){
     if(!ui.skip)boot(now);
     return pixels;
 }
+/* Filter the beam across the LCD pixels. These quadratic weights add to
+   256 across a five-row period, with continuous slope at the handoff. */
+static int beam_weight(int sweep,int line){
+    int d=mag(sweep-512*(line%5));
+    d=low(d,2560-d);
+    if(d<=256)return 192-((d*d+512)>>10);
+    int tail=high(0,768-d);
+    return (tail*tail+1024)>>11;
+}
 uint16_t *draw_band(unsigned ms,int offset){
     uint16_t *p=compose_band(ms,offset);
     if(ui.skip)battery();
-    /* A fixed blue grille. Leave black unlit, bias bright edges toward
-       cobalt, and keep the cyan core legible on return lines.
-       Horizontal neighbours only: all three LCD bands agree at the seams. */
+    /* Absolute screen phase keeps all three LCD strips in registration. */
+    int sweep=ms%2560u;
     for(int y=0;y<H;y++){
         uint16_t *row=p+y*240;unsigned prev=0;
+        int line=offset+y,light=ui.reduce?0:beam_weight(sweep,line);
         for(int x=0;x<240;x++){
             unsigned v=row[x],next=x<239?row[x+1]:0;
             if(!v){
                 unsigned energy=((prev|next)&0x7e0)>>5;
-                if(energy>40){unsigned glow=energy>>(3+(y&1));row[x]=((glow>>1)<<5)|glow;}
-            }else if(y&1)row[x]=v-((v>>2)&0x3800)-((v>>3)&0xe3);
+                if(energy>40){unsigned fringe=energy>>4;row[x]=((fringe>>1)<<5)|fringe;}
+            }else if(light){
+                /* Add cyan only. Scale the sweep to each gun's headroom
+                   before rounding so pale glyphs don't clip and hold.
+                   Fixed spatial thresholds spread small changes over strokes. */
+                int g=(v>>5)&63,b=v&31;
+                /* Treat both edges of an action as one column. Offset the
+                   two guns so they do not jump to the next level together. */
+                int edge=line>=ACTION_Y-2&&(v==ASH||v==FIRE)&&(prev!=v||next!=v);
+                int col=edge?0:x;
+                int q=(col*97+line*53)&255;
+                int dg=(low(8,low(g>>1,63-g))*light+q)>>8;
+                int db=(low(4,low(b>>1,31-b))*light+((col*71+line*109)&255))>>8;
+                row[x]=v+(dg<<5)+db;
+            }
             prev=v;
         }
     }

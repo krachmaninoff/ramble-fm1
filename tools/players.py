@@ -24,8 +24,11 @@ def build(cc,core,version,linked=False):
         html=(web/'index.html').read_text(encoding='utf8')
         for part in ['worker','pump','main']:
             source=(web/(part+'.js')).read_text(encoding='utf8')
-            if part=='main':source+='\n'+(web/'decay.js').read_text(encoding='utf8')
+            if part=='main':
+                for module in ('panel.js','decay.js'):
+                    source+='\n'+(web/module).read_text(encoding='utf8')
             html=html.replace('@'+part.upper()+'@',source)
+        html=html.replace('@PANEL_CSS@',(web/'panel.css').read_text(encoding='utf8'))
         html=html.replace('@VERSION@',version).replace('@WASM@',encoded(target))
         html=html.replace('@LOGO@',encoded(out/'signature.png'))
         html=html.replace('@EXAMPLES@',json.dumps([encoded(out/f'Example-{j:02}.rmb') for j in range(1,17)]))

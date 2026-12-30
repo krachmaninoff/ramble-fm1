@@ -5,22 +5,78 @@
 #undef NDEBUG
 #include <assert.h>
 
+/* Compare the projection at the same point in the independent LCD sweep. */
+enum { RASTER_PERIOD=2560 };
+static void check_idle_scan(void){
+    /* Two exposures half a cycle apart have no overlapping peak. Recover
+       the plain ink, then track the beam independently of the waveform. */
+    enum { START=4*RASTER_PERIOD };
+    static uint16_t old[240*240],base[240*240],last[240*240];
+    init();memcpy(old,draw(START),sizeof old);
+    const uint16_t *alternate=draw(START+RASTER_PERIOD/2);
+    for(int i=0;i<240*240;i++)base[i]=old[i]<alternate[i]?old[i]:alternate[i];
+    unsigned rows=0;int text=0,changes=0,peak=0,total=0;
+    memcpy(last,old,sizeof last);
+    for(unsigned t=16;t<=RASTER_PERIOD;t+=16){
+        const uint16_t *p=draw(START+RASTER_PERIOD+t);
+        changes+=memcmp(last+219*240,p+219*240,16*240*sizeof *last)!=0;
+        for(int y=219;y<235;y++){
+            assert(p[y*240+8]==p[y*240+75]);
+            if(!(t%512)){
+                int lift=((p[y*240+8]>>5)&63)-((base[y*240+8]>>5)&63);
+                assert((lift>=5)==((unsigned)y%5==t/512%5));
+            }
+            if(p[y*240+8]!=old[y*240+8])rows|=1u<<(y-219);
+        }
+        int center=220+(t/512)%5,energy=0,moment=0;
+        for(int dy=-1;dy<=2;dy++)for(int k=0;k<3;k++)for(int x=8;x<12;x++){
+            int i=(center+dy)*240+78*k+x;
+            int lift=((p[i]>>5)&63)-((base[i]>>5)&63);
+            energy+=lift;moment+=lift*dy;
+        }
+        assert(energy>=84&&energy<=108);
+        int drift=moment*512-(int)(t%512)*energy;
+        assert(drift>=-64*energy&&drift<=64*energy);
+        int step=0;
+        for(int i=0;i<240*240;i++){
+            assert(!!old[i]==!!p[i]);
+            assert((base[i]>>11)==(p[i]>>11));
+            int g=(p[i]>>5)&63,b=p[i]&31;
+            assert(g>=((base[i]>>5)&63)&&b>=(base[i]&31));
+            if(i/240>=53&&i/240<75)text+=p[i]!=old[i];
+            if(i/240>=175&&i/240<189){
+                int dg=g-((last[i]>>5)&63),db=b-(last[i]&31);
+                step+=(dg<0?-dg:dg)+2*(db<0?-db:db);
+            }
+        }
+        assert(step>0);total+=step;if(step>peak)peak=step;
+        memcpy(last,p,sizeof last);
+        if(t==RASTER_PERIOD)assert(!memcmp(old,p,sizeof old));
+    }
+    assert(rows==0xffff&&text&&!audio.run&&!audio.frames&&changes>=155);
+    printf("Knob text: peak change %.2fx mean\n",(double)peak*160/total);
+    assert(peak*160<2*total);
+    printf("Stationary control: %d/160 distinct scan updates\n",changes);
+    ui.reduce=1;memcpy(old,draw(16000),sizeof old);
+    assert(!memcmp(old,draw(16300),sizeof old));
+    puts("Idle LCD: scrolling text, knobs and all key rows, stable geometry and reduced motion");
+}
 static void check_scope(void){
     enum { START=240*20, AREA=240*(216-20) };
     static uint16_t silence[AREA],still[AREA];
     init();action(SCOPE_VIEW,1);assert(ui.scope);
-    memcpy(silence,draw(1800)+START,sizeof silence);
+    memcpy(silence,draw(2000)+START,sizeof silence);
     action(PLAY,1);assert(ui.scope&&audio.run);
     for(int i=0;i<120;i++)render(256);
     memcpy(still,draw(2000)+START,sizeof still);
     assert(memcmp(still,silence,sizeof still));
     /* No further samples: neither a fast display nor a 2 s stall may
        invent sound motion. Compare the entire plotted region. */
-    assert(!memcmp(still,draw(4000)+START,sizeof still));
+    assert(!memcmp(still,draw(2000+2*RASTER_PERIOD)+START,sizeof still));
     for(int i=0;i<86;i++)render(256);
-    assert(memcmp(still,draw(4000)+START,sizeof still));
+    assert(memcmp(still,draw(2000+2*RASTER_PERIOD)+START,sizeof still));
     action(PANIC,1);for(int i=0;i<260;i++)render(256);
-    assert(ui.scope&&!memcmp(silence,draw(4100)+START,sizeof silence));
+    assert(ui.scope&&!memcmp(silence,draw(2000+3*RASTER_PERIOD)+START,sizeof silence));
     action(HOME,1);assert(!ui.scope);
     puts("PCM projection: frozen audio held, new audio changed, silence decayed to baseline");
 }
@@ -37,11 +93,12 @@ static void check_sustain(void){
             strips[0]=frame<30?((n%40<20?n%40:39-n%40)-10)*.004f:0;
             trace_sample(strips,0);
         }
-        unsigned ms=8133+frame*33;
+        /* Hold raster phase constant so motion must come from the signal. */
+        unsigned ms=8100+(2*frame+1)*RASTER_PERIOD;
         const uint16_t *p=draw(ms)+START;
         if(frame>4&&frame<30&&memcmp(p,hold,sizeof hold))changed++;
         memcpy(hold,p,sizeof hold);
-        assert(!memcmp(hold,draw(ms+12)+START,sizeof hold));
+        assert(!memcmp(hold,draw(ms+RASTER_PERIOD)+START,sizeof hold));
     }
     assert(changed==25&&!memcmp(hold,rest,sizeof rest));
     puts("Helix: periodic input moved, repeat draw held, silence restored baseline");
@@ -51,10 +108,11 @@ static void check_audio_art(void){
     static uint16_t old[240*60];int changed=0;
     for(int f=0;f<30;f++){
         for(int j=0;j<6;j++)render(245);
-        uint16_t *p=draw(8000+f*33)+240*80;
+        unsigned ms=8000+2*f*RASTER_PERIOD;
+        uint16_t *p=draw(ms)+240*80;
         if(f&&memcmp(old,p,sizeof old))changed++;
         memcpy(old,p,sizeof old);
-        assert(!memcmp(old,draw(8010+f*33)+240*80,sizeof old));
+        assert(!memcmp(old,draw(ms+RASTER_PERIOD)+240*80,sizeof old));
     }
     assert(changed>=16);
     action(MIX,1);action(ACCEPT,1);action(PLAY,1);action(PLAY,1);
@@ -69,7 +127,7 @@ static void check_audio_art(void){
     fclose(power);
 }
 int main(void){
-    check_scope();check_sustain();check_audio_art();init();
+    check_idle_scan();check_scope();check_sustain();check_audio_art();init();
     FILE *video=fopen("build/arrangement.rgb","wb"),*pcm=fopen("build/arrangement.pcm","wb");assert(video&&pcm);
     for(int f=0;f<720;f++){
         if(f==45)action(PLAY,1);

@@ -387,7 +387,7 @@ def cheat():
 
 
 def screen_map():
-    p=Sheet(3,'Screen map','Cyan marks focus. The trace below your draft\nfollows speech. At the bottom, read each key\nwith its action. The last pair simulates Session.',
+    p=Sheet(3,'Screen map','Cyan marks focus. Read each key with its\naction. The web player’s live key map follows\nthe page. The last pair simulates Session.',
             'OCT+ with ARP: local sources. OCT+ with SAVE: working project. HOME cancels.',total=3)
     shots=[('tour',1004,'PREVIEW','SEL speaks one line.'),('relay',312,'SUGGESTIONS','SEL accepts a word.'),
            ('demo',176,'PHRASES','PLAY loops this line.'),('demo',1020,'SONG','OCT+ queues a row.'),

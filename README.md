@@ -1,24 +1,24 @@
 # RAMBLE
 
-**krachmaninoff · M-VAVE FM-1 · 1.1.1**
+**krachmaninoff · M-VAVE FM-1 · 1.1.2**
 
 Type a sentence. Let a second voice answer it over a beat. Record one word, freeze the vowel and play it from the keys. RAMBLE is a five-track groovebox with offline speech, drums and three independent synth or sample tracks.
 
 ![RAMBLE on the M-VAVE FM-1, with a line playing on the VOICE screen](docs/ramble.png)
 
-[**The Firmware Hub**](https://thefirmwarehub.com/firmware/ramble/) · [Firmware and checksums](https://github.com/krachmaninoff/ramble-fm1/releases) · [Controls PDF](docs/RAMBLE-Cheat-Sheet.pdf) · [Illustrated guide](docs/RAMBLE.pdf) · [Installation and return](#installation-and-return) · [Browser player](#local-player-and-reference) · [Build](#build-locally)
+[**Play RAMBLE**](https://krachmaninoff.github.io/ramble-fm1/) · [The Firmware Hub](https://thefirmwarehub.com/firmware/ramble/) · [Firmware and checksums](https://github.com/krachmaninoff/ramble-fm1/releases) · [Controls PDF](docs/RAMBLE-Cheat-Sheet.pdf) · [Illustrated guide](docs/RAMBLE.pdf) · [Installation and return](#installation-and-return) · [Offline player](#local-player-and-reference) · [Build](#build-locally)
 
 ## First sound
 
-[Watch RAMBLE 1.1.1](docs/RAMBLE-1.1.1.mp4) · Pick **F E E** on the character grid, follow the word suggestions to **FEEL THE BEAT**, then add **!**. Change the voice, freeze a vowel and resample the mix.
+[Watch RAMBLE 1.1.2](docs/RAMBLE-1.1.2.mp4) · Pick **F E E** on the character grid, follow the word suggestions to **FEEL THE BEAT**, then add **!**. Change the voice, freeze a vowel and resample the mix.
 
 **SEL speaks one line. PLAY starts the song.** While typing, PLAY previews your draft without starting the drums. Tap again to stop the preview. If a beat is already running, it keeps going.
 
-**Writing in 1.1.1:** On an empty line, type at the cursor beside **TYPE A LINE**. The first letter replaces the prompt. The waveform follows the voice below your words. The suggested words sit directly above SELECT and SEL. K1–K4 stay in the same positions as on VOICE.
+**Writing a line:** On an empty line, type at the cursor beside **TYPE A LINE**. The first letter replaces the prompt. The waveform follows the voice below your words. The suggested words sit directly above SELECT and SEL. K1–K4 stay in the same positions as on VOICE.
 
 Turn **ALGORITHM** on VOICE or **PRESETS** while typing. Alongside Deadpan, Warm, Clear and Hush, **Gravel** alternates strong and weak pulses for a low rasp, **Glass** brightens short vowels, **Pulse** gives each sound a percussive attack, and **Choir** adds a second tone a fifth above the voice.
 
-Projects that use Gravel, Glass, Pulse or Choir in phrases or take labels use save format V13. Versions 1.1.0 and 1.1.1 share this format. Version 1.0.0 cannot read these projects. Keep a backup before switching versions.
+Projects that use Gravel, Glass, Pulse or Choir in phrases or take labels use save format V13. Versions 1.1.0 through 1.1.2 share this format. Version 1.0.0 cannot read these projects. Keep a backup before switching versions.
 
 ![RAMBLE: a one-press voice preview, word suggestions, character grid, frozen grain and a 32× stretch](docs/speech.png)
 
@@ -34,21 +34,23 @@ Projects that use Gravel, Glass, Pulse or Choir in phrases or take labels use sa
 
 ## Installation and return
 
-RAMBLE 1.1.1 targets the M-VAVE FM-1 (`FM-1_62873104`). Back up your work using your current firmware's backup method before changing firmware. RAMBLE cannot import other firmwares' projects or samples. Browser exports only back up the browser project.
+RAMBLE 1.1.2 targets the M-VAVE FM-1 (`FM-1_62873104`). Back up your work using your current firmware's backup method before changing firmware. RAMBLE cannot import other firmwares' projects or samples. Browser exports only back up the browser project.
 
-Check the version shown on [The Firmware Hub](https://thefirmwarehub.com/firmware/ramble/) before installing. For a manual update, download the firmware and `SHA256SUMS` from the same [GitHub release](https://github.com/krachmaninoff/ramble-fm1/releases). For 1.1.1 on Windows, compare `Get-FileHash .\RAMBLE-1.1.1.fwsc -Algorithm SHA256` with the matching entry in `SHA256SUMS`. With an existing M-Bootloader, choose the normal firmware update in [M-Flasher](https://github.com/jvitkauskas/m-flasher), never **Flash Bootloader**. Keep power connected until the update finishes. Stop on any model or verification error. To leave RAMBLE, use the included update loader with another compatible package. Switching back does not restore lost data.
+Check the version shown on [The Firmware Hub](https://thefirmwarehub.com/firmware/ramble/) before installing. For a manual update, download the firmware and `SHA256SUMS` from the same [GitHub release](https://github.com/krachmaninoff/ramble-fm1/releases). For 1.1.2 on Windows, compare `Get-FileHash .\RAMBLE-1.1.2.fwsc -Algorithm SHA256` with the matching entry in `SHA256SUMS`. With an existing M-Bootloader, choose the normal firmware update in [M-Flasher](https://github.com/jvitkauskas/m-flasher), never **Flash Bootloader**. Keep power connected until the update finishes. Stop on any model or verification error. To leave RAMBLE, use the included update loader with another compatible package. Switching back does not restore lost data.
 
-The maker confirmed the eight-voice build and startup timing on an FM-1 before the final button outline color adjustment. The original [1.0.0 package](firmware/RAMBLE-1.0.0.fwsc) was installed from stock V15 and custom firmware, reported USB identity `FM-1_62873104` and successfully installed another firmware afterward. The two flash-chip profiles were tested separately in emulation.
+The maker confirmed the revised 1.1.2 display on an FM-1. The original [1.0.0 package](firmware/RAMBLE-1.0.0.fwsc) was installed from stock V15 and custom firmware, reported USB identity `FM-1_62873104` and successfully installed another firmware afterward. The two flash-chip profiles were tested separately in emulation.
 
 After fetching the pinned dependencies with `python tools/deps.py`, check the downloaded package offline from the repository root. Replace `SHA256_FROM_RELEASE` with the 64-character digest from `SHA256SUMS`:
 
 ```text
-node tests/mflasher.mjs RAMBLE-1.1.1.fwsc --expected-sha256 SHA256_FROM_RELEASE
+node tests/mflasher.mjs RAMBLE-1.1.2.fwsc --expected-sha256 SHA256_FROM_RELEASE
 ```
 
 ## Local player and reference
 
-After the [linked build](#build-locally), open `build/player/index.html` in Edge or Chrome. The player runs the same C sound engine and 240×240 renderer as the FM-1. Choose **Speak** for a single line or **Play** for the band.
+[Open the web player](https://krachmaninoff.github.io/ramble-fm1/) or, after the [linked build](#build-locally), open `build/player/index.html` in Edge or Chrome. Both run the FM-1’s C sound engine and 240×240 display. Choose **Enable sound**, then **SEL** for one line or **PLAY** for the band. Drag or scroll a knob. Tap the LCD to enlarge it.
+
+The **live key map** follows your current page. Press **E** to edit, type with the keyboard or tap the 27 keys, and press **Enter** to preview. **Esc** returns home. On DRUMS the white keys become steps. On A, B and C they play the selected instrument. **Studio** opens the expanded editing controls without interrupting playback. Narrow screens open Studio with the key map below. Save slots belong to each browser and site; export a `.rmb` backup to move projects between the online and offline players.
 
 <details>
 <summary>Offline files, print references and movies</summary>
@@ -213,7 +215,7 @@ For the browser player, stop after the second command and open `build/player/ind
 
 With FFmpeg and FFprobe installed, run `uv run tools/film.py` for the feature tour or add `--trailer` for the one-minute cut. To play the score, import `build/Afterimage.rmb` under **Projects**.
 
-For the uninterrupted screen capture, run `uv run tools/screengrab.py`. It records the native screen and stereo output to `build/RAMBLE-1.1.1.mp4`.
+For the uninterrupted screen capture, run `uv run tools/screengrab.py`. It records the native screen and stereo output to `build/RAMBLE-1.1.2.mp4`.
 
 For virtual boot, audio load and interrupted-save checks, replace `<package>` with the generated `.fwsc` path:
 

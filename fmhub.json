@@ -4,8 +4,9 @@
   "kinds": ["other"],
   "devices": ["m-vave-fm-1"],
   "image": "docs/card.png",
+  "play": "https://krachmaninoff.github.io/ramble-fm1/",
   "cheat": "https://raw.githubusercontent.com/krachmaninoff/ramble-fm1/main/docs/RAMBLE-Cheat-Sheet.pdf",
-  "video": "https://raw.githubusercontent.com/krachmaninoff/ramble-fm1/main/docs/RAMBLE-1.1.1.mp4",
+  "video": "https://raw.githubusercontent.com/krachmaninoff/ramble-fm1/main/docs/RAMBLE-1.1.2.mp4",
   "color": "#52EFFF",
   "sounds": "none – all synthesised",
   "verify": "hub-7e52c5e6"

@@ -3,7 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#000000">
-<title>RAMBLE · @VERSION@</title>
+<title>RAMBLE · FM-1 web player · @VERSION@</title>
+<meta name="description" content="Play RAMBLE in your browser. Type a line, hear eight offline voices and play a five-track FM-1 groovebox.">
 <style>
 @font-face{font-family:Barlow;src:url(data:font/ttf;base64,@FONT@) format('truetype');font-weight:500;font-display:swap}
 @font-face{font-family:Plex;src:url(data:font/ttf;base64,@MONO@) format('truetype');font-weight:500;font-display:swap}
@@ -234,7 +235,7 @@ button:enabled:active{background-color:var(--beam);color:black!important;transit
   #words button{border:0;--edge:transparent}
 }
 #tracks button:not([aria-pressed=true]),#pages button:not([aria-pressed=true]){--fill:transparent;--edge:transparent;color:var(--soft)}
-body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:10;background:repeating-linear-gradient(0deg,#00000021 0 1px,transparent 1px 3px)}
+@PANEL_CSS@
 </style>
 <main>
   <header>
@@ -242,8 +243,24 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:10;bac
     <small><b>FM-1</b> &nbsp; @VERSION@</small>
     <svg class="wave" viewBox="0 0 192 32" preserveAspectRatio="none" aria-hidden="true"><path d="M0 16H192"/><path id="filament"/></svg>
     <div class="master">Out<div id="meter" title="Audio output peak"></div></div>
-    <div class="tool"><button id="save">Save</button><button aria-controls="backup" aria-expanded="false">Projects</button></div>
+    <div class="tool"><button id="switchView">Studio</button><button id="save">Save</button><button aria-controls="backup" aria-expanded="false">Projects</button><button id="audioOn">Enable sound</button></div>
   </header>
+  <div id="instrument" hidden>
+    <section class="rig" aria-label="Playable M-VAVE FM-1">
+      <div class="strip"><span id="transportState">Ready</span><div id="clockStrip" aria-hidden="true"></div><span id="partName"></span></div>
+      <div class="fm">
+        <div class="screws" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="upper">
+          <div class="navigation"><div id="encoders"></div><div id="octaves"></div></div>
+          <div id="glass"><button id="zoom" title="Enlarge screen" aria-label="Enlarge live screen"></button><span>M-VAVE &nbsp; FM-1</span></div>
+          <div class="operators"><div id="pots"></div><div id="switches"></div></div>
+        </div>
+        <div id="keybed" role="group" aria-label="27 touch keys"></div>
+      </div>
+      <div id="fast"></div>
+      <p id="rigTip">Drag or scroll a knob · Click the screen to enlarge · Studio opens all editing tools</p>
+    </section>
+  </div>
   <div class="surface">
     <div class="monitor"><canvas width="240" height="240" aria-label="RAMBLE native screen"></canvas></div>
     <div class="deck">
@@ -318,6 +335,11 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:10;bac
       <div id="keys"></div>
     </div>
   </div>
+  <section id="map" aria-label="Live key map">
+    <h2>Live key map <span id="modeName"></span></h2>
+    <p id="playTip"></p>
+    <div id="mapRows"></div>
+  </section>
   <footer>
     <span id="hint" role="status">Starting RAMBLE…</span>
     <button aria-controls="session" aria-expanded="false">Session</button>
@@ -341,6 +363,7 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:10;bac
     <p><a style="color:var(--hot)" href="../session/index.html" target="_blank" rel="noopener">Open two-player rehearsal</a> to try a host and client locally. The browser simulates the link.</p>
   </aside>
   <aside id="guide" hidden>
+    <p><strong>FM-1 panel</strong> Drag or scroll an encoder, or focus it and use the arrow keys. The live key map follows the page and shows available shortcuts. The 27 touch keys type letters on Voice, toggle steps on Drums and play notes on the three instruments. Open Studio for direct access to every editing tool. Narrow screens use Studio automatically.</p>
     <p><strong>Drums</strong> K2 picks a style, K3 writes a part and K4 changes kits. These edits affect every use of the pattern. Fill adds a one-shot ending during playback. Rec drums records the dry beat.</p>
     <p><strong>Synth bank</strong> On A, B or C, select Synth after Stretch. More opens voice, play mode, chord and motion cycle. Choose Pad for sustain, Loop for rhythmic movement. Play a note, then Freeze. Steps K3 writes a bass, keys or pad part. K4 changes its voice. In Song, edit a pattern to arrange these parts.</p>
     <label><input id="motion" type="checkbox"> Reduce motion</label>
@@ -361,6 +384,7 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:10;bac
     <p><strong>Resample</strong> with Mix → Rec. Mix includes effect returns; Dry voice adds direct speech. Choose a track to mute or solo. Press FX repeatedly for filter, delay and plate. More opens secondary controls.</p>
   </aside>
 </main>
+<dialog id="large"><button id="closeLarge">Close ×</button></dialog>
 <script type="text/plain" id="worker">@WORKER@</script>
 <script type="text/plain" id="pump">@PUMP@</script>
 <script>const payload='@WASM@';

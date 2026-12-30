@@ -13,7 +13,7 @@ with sync_playwright() as pw:
     page.on('request', lambda r: errors.append('external request') if r.url.startswith(('http:', 'https:')) else None)
     page.context.set_offline(True)
     page.set_default_timeout(6000)
-    page.goto(Path('build/player/index.html').resolve().as_uri())
+    page.goto(Path('build/player/index.html').resolve().as_uri()+'#studio')
 
     def wait(expr):
         try:

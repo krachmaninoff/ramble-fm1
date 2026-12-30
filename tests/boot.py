@@ -50,18 +50,32 @@ def boot(chip,flash,reopen):
                     if time.monotonic()-start>35:raise TimeoutError('no progress')
                     time.sleep(.04)
             def press(i):call('pressButton',id=i,ms=90);wait(210)
+            def lcd():
+                s=call('getLcd');return Image.frombytes('RGBA',(240,240),base64.b64decode(s['data']))
             def shot(name):
-                s=call('getLcd');im=Image.frombytes('RGBA',(240,240),base64.b64decode(s['data']))
+                im=lcd()
                 im.save(out/(chip+'-'+name+'.png'));assert len(im.getcolors(65536))>5
                 if name in ('grain','frozen','stretch','stretch-moving'):
                     # Saturated cyan running status; inactive type is neutral.
                     status=im.crop((158,5,234,21))
                     assert sum(b>190 and g>174 and b>r*1.5 and b>=g for r,g,b,_ in status.get_flattened_data())>10, name+' stopped'
-                    return status.tobytes(),im.crop((151,150,234,165)).tobytes()
+                    # The moving raster preserves channel coverage.
+                    # Compare the actual character shapes, not their brightness.
+                    def ink(region):return region.convert('RGB').point(([0]+[255]*255)*3).tobytes()
+                    return ink(status),ink(im.crop((151,150,234,165)))
+                def stationary(bounds):
+                    # The beam only adds light. Each row returns to its
+                    # native RGB during the sweep; sample in emulated time.
+                    frames=[im.crop(bounds).tobytes()];start=call('getInfo')['uptime_ms']
+                    for j in range(1,7):
+                        wait(max(0,start+j*2560//7-call('getInfo')['uptime_ms']))
+                        frames.append(lcd().crop(bounds).tobytes())
+                    return bytes(map(min,zip(*frames)))
                 if name in ('saved-wave','restored-clip'):
                     wave=im.crop((10,70,230,149))
                     assert sum(1 for r,g,b,_ in wave.get_flattened_data() if g>120 and g>r*1.25)>180,'no waveform'
-                    return wave.tobytes()
+                    return stationary((10,70,230,149))
+                if name in ('edited','reopened','home'):return stationary((8,62,233,86))
                 return im.crop((8,62,233,86)).tobytes()
             wait(7800);assert call('getAudioMetrics')['peak']==0
             if reopen==2:

@@ -18,7 +18,7 @@ uint8_t *app_wifi_store(void){return (uint8_t *)temporary_networks;}
 void app_wifi_store_dirty(void){} /* Never persist session networks. */
 #include "network.h"
 #endif
-static uint32_t buttons_before,keys_before,started,repeat_at,last_paint;
+static uint32_t buttons_before,keys_before,started,repeat_at;
 static float master_smooth;
 static int writable,storage_alert;
 static volatile int importing;
@@ -292,7 +292,8 @@ void app_input_only(void){
     }
 }
 void app_frame(void){
-    app_input_only();uint32_t now=plat_ms();if(now-last_paint<30)return;
+    /* The platform already schedules app_frame at most once per 16 ms. */
+    app_input_only();uint32_t now=plat_ms();
     ui.power=1+plat_battery();
-    last_paint=now;display_frame(now-started);
+    display_frame(now-started);
 }

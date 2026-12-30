@@ -88,7 +88,7 @@ function illuminate(el,amplitude){
 }
 const meter=$('#meter')
 const filament=$('#filament'),samples=new Float32Array(512)
-let analyser
+let analyser,outputGain,masterLevel=1
 function trace(){
   if(!analyser)return
   if(!peak||state[31]||reduced.matches){
@@ -117,10 +117,11 @@ async function sound(){
       }
       n.onprocessorerror=()=>message('Audio stopped. Save and reload.')
       analyser=context.createAnalyser();analyser.fftSize=samples.length;n.connect(analyser)
-      worker.postMessage({link:link.port1},[link.port1]);n.port.postMessage(link.port2,[link.port2]);n.connect(context.destination)
+      outputGain=context.createGain();outputGain.gain.value=masterLevel
+      worker.postMessage({link:link.port1},[link.port1]);n.port.postMessage(link.port2,[link.port2]);n.connect(outputGain).connect(context.destination)
     })
   }
-  await Promise.all([setup,context.resume()])
+  await Promise.all([setup,context.resume()]);soundIndicator()
 }
 const EUCLID=44, ORBIT=45, ENV=46, ARP=47, GATE=48, ACTIVATE=49, NOTE_OFF=50, LATCH_CLEAR=51, CONTINUOUS=52, MORPH=53, SCOPE_VIEW=62
 let generation=0,seqOpen=false,register=0
@@ -304,6 +305,7 @@ function showNotes(s){
     el.classList.toggle('down',down.has(n))
     pressed(el,down.has(n)||!!(s[n<0?60:61] & (1<<(n<0?n+24:n))))
   })
+  if(hardware&&register!==lastRegister)updateBed(s)
   $('#register span').textContent=signed(register-4)+' … '+signed(register+4)
   $('#register button:first-child').disabled=register===-20
   $('#register button:last-child').disabled=register===20
@@ -627,7 +629,8 @@ function frame(m){
   // Live modulation is sampled by the core. Only repaint the moving value
   // and position dial between control changes, not every button on the deck.
   const moving=s[64]&&s[13]
-  if(s.some((v,i)=>(i<104||i>=109)&&i!==8&&i!==32&&i!==70&&i!==71&&i!==79&&!(moving&&i===42)&&state[i]!==v))refresh(s)
+  const changed=s.some((v,i)=>(i<104||i>=109)&&i!==8&&i!==32&&i!==70&&i!==71&&i!==79&&!(moving&&i===42)&&state[i]!==v)
+  if(changed)refresh(s)
   else if(moving&&s[42]!==state[42])dials[2](morphKnobs(s)[2],s[42])
   trackKeys.forEach((el,i)=>{
     const level=s[i+104]
@@ -645,7 +648,9 @@ function frame(m){
       b.dataset.pitch=pitch;b.setAttribute('aria-label','Step '+(i+1)+(pitch?', pitch '+pitch:''))
     })
   }
+  const panelChanged=changed||state[32]!==s[32]||state[79]!==s[79]||(moving&&s[42]!==state[42])
   state=s
+  if(panelChanged)updatePanel(s)
 }
 worker.onmessage=({data:m})=>{
   if(m.frame)return frame(m)
@@ -667,8 +672,7 @@ worker.onmessage=({data:m})=>{
   if(m.restored){panel('');message('Restored. Save to keep this version.');canvas.scrollIntoView({block:'nearest'})}
 }
 function paint(t){
-  const live=t<8200||state[0]||state[6]||state[7]||peak>.001
-  if(!waiting && t-last>(live&&!state[31]?14:28)){waiting=true;last=t;worker.postMessage({tick:1});trace()}
+  if(!waiting && t-last>(state[31]?28:14)){waiting=true;last=t;worker.postMessage({tick:1});trace()}
   requestAnimationFrame(paint)
 }
 requestAnimationFrame(paint)
@@ -709,6 +713,7 @@ document.addEventListener('click',e=>{
 })
 $('#motion').onchange=()=>send(26)
 document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented)return
   if(e.target===picker)return
   if(e.target.matches('input') || e.isComposing)return
   if(!$('#question').hidden){if(e.key==='Escape')cancelRestore();return}

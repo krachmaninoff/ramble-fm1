@@ -28,8 +28,13 @@ int main(void){
         uint16_t *p=draw(8000+f*1000/30);fwrite(p,2,57600,screen);
         int lit=surrounding(p);if(lit<weakest)weakest=lit;if(lit<180)gaps++;
         if(f==2)memcpy(hit,p+240*31,sizeof hit);
-        if(f==195)memcpy(quiet,p+240*31,sizeof quiet);
-        if(f>195)assert(!memcmp(quiet,p+240*31,sizeof quiet));
+        /* Compare each quiet exposure with the same LCD scan phase. The
+           recording above still uses the actual 30 fps display clock. */
+        if(f>=195){
+            const uint16_t *ring=draw(8000+195*1000/30)+240*31;
+            if(f==195)memcpy(quiet,ring,sizeof quiet);
+            else assert(!memcmp(quiet,ring,sizeof quiet));
+        }
     }
     fclose(screen);fclose(pcm);
     printf("Scope: %d/225 missing rings, minimum perimeter pixels %d\n",gaps,weakest);fflush(stdout);

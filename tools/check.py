@@ -113,7 +113,9 @@ with (out/'views.rgb').open('rb') as raw:
     for j in range(12):
         views.paste(Image.frombytes('RGB',(240,240),raw.read(115200),'raw','BGR;16'),(j%4*246,j//4*246))
 views.save(out/'views.png')
-if '--browser' in sys.argv:run(sys.executable,'tests/browser.py')
+if '--browser' in sys.argv:
+    run(sys.executable,'tests/browser.py')
+    run(sys.executable,'tests/panel.py')
 if '--linked' in sys.argv:
     players.build(cc,core,ver,linked=True)
     run('node','tests/linked.mjs')

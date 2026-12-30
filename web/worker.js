@@ -92,6 +92,11 @@ onmessage=({data:m})=>{
     link=m.link
     link.onmessage=fill
   }else if(m.tick)show()
+  else if(m.trackDelta){
+    // Encoders are relative. Resolve consecutive detents in the worker,
+    // not against a possibly stale track number in the last painted frame.
+    invalidate();core.action(13,m.trackDelta)
+  }
   else if(m.pick)accept(m.pick)
   else if(m.action){
     const [key,d]=m.action

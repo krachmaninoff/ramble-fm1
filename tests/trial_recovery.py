@@ -85,8 +85,14 @@ def shot(out, fw, chip, rows, name, before=None, keys='', cut=None):
             require(lcd.size == (240, 240), 'Invalid LCD')
             png = f'{chip}-{name}.png'
             lcd.save(out / png)
-            phrase = sha(lcd.crop((8, 54, 233, 78)).tobytes())
-            footer = sha(lcd.crop((0, 218, 240, 240)).tobytes())
+            # Cold boot and SAVE can fall on different scanlines. Compare
+            # every glyph's RGB channel coverage across those exposures.
+            # Retain exact RGB hashes for the pinned, static RC1 display.
+            def label_hash(bounds):
+                raw = lcd.crop(bounds).tobytes()
+                return sha(raw if fw == FW else raw.translate(bytes([0]+[255]*255)))
+            phrase = label_hash((8, 54, 233, 78))
+            footer = label_hash((0, 218, 240, 240))
     observed = int(ops[2]) if ops[2] else None
     rows[name] = dict(ms=ms, keys=env['FM1_BENCH_KEYS'], cut=cut, observed_cut=observed,
                       ops=int(ops[1]), before=sha(before) if before else None, after=sha(after),
