@@ -5,6 +5,8 @@ import {readFileSync,openSync,writeSync,closeSync} from 'node:fs'
 const mod=new WebAssembly.Module(readFileSync('build/linked.wasm'))
 const units=[1,2].map(role=>{const c=new WebAssembly.Instance(mod).exports;c.setup(role);return c})
 const [a,b]=units
+b.color_reply(-2,0);assert.equal(b.status(22),10)
+b.color_reply(2,0);assert.equal(b.status(22),1)
 const wire=c=>new Uint8Array(c.memory.buffer,c.packet(),c.status(4))
 const save=c=>{const n=c.pack();return new Uint8Array(c.memory.buffer,c.storage(),n).slice()}
 const before=units.map(save)

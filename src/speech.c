@@ -303,6 +303,32 @@ static int word(Phrase *p, const char *s, unsigned n, unsigned start) {
     return append(p,ending,start+base);
 }
 
+static int nucleus(unsigned c);
+static int glide(unsigned a,unsigned b);
+enum { DECLARE, CONTINUE, EMPHASIZE, ASK };
+/* Mark clause lengths in the foreground. The audio thread can locate a
+   vowel in the sentence without scanning a 448-event program. */
+static void phrase_beats(Phrase *p){
+    __builtin_memset(p->delivery,0,sizeof p->delivery);
+    unsigned first=0,n=0,prev=0;
+    for(unsigned i=0;i<p->count;i++){
+        unsigned c=p->events[i].phone;
+        if(nucleus(c)&&!glide(prev,c))n++;
+        if(c=='.'||c=='?'||c=='!'||c==','){
+            /* The appended comma supplies release time, not an instruction
+               to raise the voice. Store real punctuation on the preceding
+               words so delivery can change before the last vowel. */
+            unsigned kind=c=='!'?EMPHASIZE:c=='?'?ASK:c==','&&i+1<p->count?CONTINUE:DECLARE;
+            for(unsigned j=first;j<i;j++){
+                unsigned x=p->events[j].index;
+                p->beats[x]=(uint8_t)n;
+                p->delivery[x>>2]|=(uint8_t)(kind<<(2*(x&3)));
+            }
+            n=0;first=i+1;
+        }
+        prev=c;
+    }
+}
 int phrase_compile(Phrase *out, const char *text, unsigned length) {
     out->count = 0;
     if (!text || !length || length > TEXT_LIMIT) return 0;
@@ -332,7 +358,7 @@ int phrase_compile(Phrase *out, const char *text, unsigned length) {
             if (out->count && out->events[out->count-1].phone!=' ' && !append(out," ",start)) goto invalid;
         } else goto invalid;
     }
-    if (spoken && append(out,",",length-1)) return 1;
+    if (spoken && append(out,",",length-1)){phrase_beats(out);return 1;}
 invalid:
     out->count = 0;
     return 0;
@@ -509,8 +535,11 @@ static float colour_source(Speech *s,unsigned style,float source){
     float p=s->held_sample<.86f?s->held_sample*(1.f/.86f):(1-s->held_sample)*(1.f/.14f);
     return .82f*source+.72f*(p*p-.24f);
 }
+#include "natural.h"
+
 void speech_render(Speech *s, const int controls[4], float *mono, unsigned frames) {
     unsigned style=s->profile;
+    if(style>=ROWAN&&style<SPEECH_PROFILES){natural_render(s,controls,mono,frames);return;}
     const Colour *colour=&colours[style<SPEECH_PROFILES?style:0];
     float fundamental=(68+controls[1]*.95f)*colour->ratio;
     for (unsigned i=0; i<frames; ++i) {

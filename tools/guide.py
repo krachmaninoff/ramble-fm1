@@ -90,7 +90,7 @@ def song():
               'Start with the two-bar example. Change the\n'
               'reply, give the drums a bar to themselves,\n'
               'then bring the reply back to close the loop.',
-              'The cursor marks your draft. The wave below it follows the voice you hear.')
+              'From Deadpan turn ALGO left for Ellis, Mara or Rowan. Press SEL to listen.')
     p.still(0,capture('tour',1004),'01    SEL   /   PREVIEW')
     p.still(1,frame(110),'02    CHARACTERS')
     p.still(2,frame(176),'03    PHRASES')
@@ -284,7 +284,7 @@ def wireless():
 
 def workflow():
     p=Sheet(6,'Sources','Find a sound while the song runs. Record it\nwithout changing the original. Make edits\nin a working copy before saving.',
-            'New voices use V13 saves. Back up before switching versions.')
+            'Rowan, Mara and Ellis use V14 saves. Back up before switching versions.')
     with (BUILD/'workflow.rgb').open('rb') as raw:
         for i,name in enumerate(('01   BROWSE','02   MONITOR','03   WORKING COPY','04   JOIN')):
             p.still(i,Image.frombytes('RGB',(240,240),raw.read(115200),'raw','BGR;16'),name)
@@ -364,12 +364,12 @@ def controls():
 
 
 def cheat():
-    p=Sheet(2,'Quick keys','Turn SELECT to browse. Press SEL to act.\nPRESETS changes tracks. Hold OCT− for detail.\nHOME takes you back. PLAY starts the song.',
-            'Both octave buttons: panic and cancel an active take. Wait for PROJECT SAVED.',total=3)
+    p=Sheet(2,'Quick keys','From Deadpan, turn ALGORITHM left once\nfor Ellis, twice for Mara or three times for\nRowan. Press SEL to hear the entire line.',
+            'Ellis, Mara and Rowan in phrases or takes require RAMBLE 1.2 or newer.',total=3)
     for i,(src,n,title) in enumerate([('tour',1122,'DRAFT PREVIEW'),('band',44,'DRUMS'),('relay',734,'GRAIN'),('showcase',1265,'MORPH')]):
         p.still(i,capture(src,n),title)
     p.block(0,'Write and speak',
-            'EDIT opens the draft. Type at the cursor.\nALGO moves it. OCT− erases. PRESETS picks\na voice. PLAY previews the draft. SELECT\nbrowses suggestions; SEL inserts a word.\nLFO opens the grid. K1 picks a character,\nK2 a row. SEL inserts. LFO returns to text.')
+            'EDIT opens the draft. ALGO moves the cursor.\nOCT− erases. PRESETS changes voice. PLAY\npreviews the draft. SELECT browses words;\nSEL accepts. LFO opens the character grid.\nK1 picks a character, K2 a row. SEL inserts.\nLFO returns to text. EDIT finishes the line.')
     p.block(1,'Make the beat',
             'On DRUMS use K1 tempo, K2 style, K3 part,\nK4 kit. SELECT picks the lane. White keys\ntoggle steps. Tap SEQ during play for a fill.\nOn a synth, SEQ opens STEPS. K2 sets pitch,\nK3 writes a part, K4 picks the voice. Undo\na pattern edit with OCT− and ENV.')
     p.block(2,'Capture and bend',
@@ -387,7 +387,7 @@ def cheat():
 
 
 def screen_map():
-    p=Sheet(3,'Screen map','Cyan marks focus. Read each key with its\naction. The web player’s live key map follows\nthe page. The last pair simulates Session.',
+    p=Sheet(3,'Screen map','Ellis, Mara and Rowan: a comma continues,\na period settles, ! adds emphasis and ? lifts\nyes/no questions. The last pair shows a simulation.',
             'OCT+ with ARP: local sources. OCT+ with SAVE: working project. HOME cancels.',total=3)
     shots=[('tour',1004,'PREVIEW','SEL speaks one line.'),('relay',312,'SUGGESTIONS','SEL accepts a word.'),
            ('demo',176,'PHRASES','PLAY loops this line.'),('demo',1020,'SONG','OCT+ queues a row.'),

@@ -26,7 +26,7 @@ def stage():
         'LICENSE': Path('LICENSE').read_bytes(),
         'NOTICES.md': Path('NOTICES.md').read_bytes(),
     }
-    for name in ('Plex.txt', 'Barlow.txt'):
+    for name in ('Plex.txt', 'Barlow.txt', 'Flite.txt'):
         public['LICENSES/'+name] = (Path('LICENSES') / name).read_bytes()
     if site.is_symlink() or site.resolve() != Path.cwd() / site:
         raise SystemExit('Unexpected Pages output path')

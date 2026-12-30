@@ -29,6 +29,7 @@ def build(wasm):
             raise ValueError(f'Expected one {token} in rehearsal template')
         page = page.replace(token, value)
     page+='\n<script type="text/plain">'+(BUILD/'Plex-OFL.txt').read_text(encoding='utf8')+'</script>\n'
+    page+='\n<script type="text/plain">'+(BUILD.parent/'LICENSES/Flite.txt').read_text(encoding='utf8')+'</script>\n'
     target = BUILD / 'session' / 'index.html'
     target.parent.mkdir(exist_ok=True)
     target.write_bytes(page.encode('utf-8'))

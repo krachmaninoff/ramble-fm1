@@ -1,6 +1,6 @@
 # RAMBLE
 
-**krachmaninoff · M-VAVE FM-1 · 1.1.2**
+**krachmaninoff · M-VAVE FM-1 · 1.2.0**
 
 Type a sentence. Let a second voice answer it over a beat. Record one word, freeze the vowel and play it from the keys. RAMBLE is a five-track groovebox with offline speech, drums and three independent synth or sample tracks.
 
@@ -10,15 +10,21 @@ Type a sentence. Let a second voice answer it over a beat. Record one word, free
 
 ## First sound
 
-[Watch RAMBLE 1.1.2](docs/RAMBLE-1.1.2.mp4) · Pick **F E E** on the character grid, follow the word suggestions to **FEEL THE BEAT**, then add **!**. Change the voice, freeze a vowel and resample the mix.
+[Watch RAMBLE 1.2.0](docs/RAMBLE-1.2.0.mp4) · Pick **F E E** on the character grid, follow the word suggestions to **FEEL THE BEAT**, then change **?** to **!**. Hear Mara, Rowan and Ellis, freeze a vowel and resample the mix.
 
 **SEL speaks one line. PLAY starts the song.** While typing, PLAY previews your draft without starting the drums. Tap again to stop the preview. If a beat is already running, it keeps going.
+
+**New in 1.2: Rowan, Mara and Ellis.** From Deadpan, turn **ALGORITHM** left one click for Ellis, two for Mara or three for Rowan. While typing, turn **PRESETS** instead. Rowan has a lower register, Mara a higher one and Ellis sits between them. Try **CAN YOU HEAR ME?** and **WHERE ARE YOU GOING?** The first lifts gently; the second settles. Start with RATE 64, PITCH 48, FORM 64 and AIR 15. Use SEL to hear an entire sentence before fitting it into a bar.
+
+All three run offline. Each has its own acoustic and intonation models. Emphasis follows the phrase automatically. Pronunciation is still rule-based and unfamiliar words can sound synthetic. The [local build](#build-locally) includes dry listening examples in `build/Rowan.wav`, `build/Mara.wav` and `build/Ellis.wav`.
+
+**Punctuation shapes delivery.** Try `WE ARE READY, WE CAN GO.` on Mara. Change the comma to a period, exclamation mark or question mark and press SEL after each edit. A comma leaves the voice open for the next words. A period settles and pauses longer. An exclamation puts more weight on the stressed words, then falls. A yes/no question lifts gently; questions beginning with *where*, *what* or *how* usually settle. Deadpan keeps its fixed pitch. Listen to `build/Punctuation.wav` for the four readings at one rate and gain.
 
 **Writing a line:** On an empty line, type at the cursor beside **TYPE A LINE**. The first letter replaces the prompt. The waveform follows the voice below your words. The suggested words sit directly above SELECT and SEL. K1–K4 stay in the same positions as on VOICE.
 
 Turn **ALGORITHM** on VOICE or **PRESETS** while typing. Alongside Deadpan, Warm, Clear and Hush, **Gravel** alternates strong and weak pulses for a low rasp, **Glass** brightens short vowels, **Pulse** gives each sound a percussive attack, and **Choir** adds a second tone a fifth above the voice.
 
-Projects that use Gravel, Glass, Pulse or Choir in phrases or take labels use save format V13. Versions 1.1.0 through 1.1.2 share this format. Version 1.0.0 cannot read these projects. Keep a backup before switching versions.
+Rowan, Mara or Ellis in a phrase or a recording’s origin requires **V14**, readable from RAMBLE 1.2.0. Gravel, Glass, Pulse and Choir require V13, readable from 1.1.0. Earlier voices keep the previous save format appropriate to the other settings. Keep a backup before switching versions.
 
 ![RAMBLE: a one-press voice preview, word suggestions, character grid, frozen grain and a 32× stretch](docs/speech.png)
 
@@ -34,16 +40,16 @@ Projects that use Gravel, Glass, Pulse or Choir in phrases or take labels use sa
 
 ## Installation and return
 
-RAMBLE 1.1.2 targets the M-VAVE FM-1 (`FM-1_62873104`). Back up your work using your current firmware's backup method before changing firmware. RAMBLE cannot import other firmwares' projects or samples. Browser exports only back up the browser project.
+RAMBLE targets the M-VAVE FM-1 (`FM-1_62873104`). Back up your work using your current firmware's backup method before changing firmware. RAMBLE cannot import other firmwares' projects or samples. Browser exports only back up the browser project.
 
-Check the version shown on [The Firmware Hub](https://thefirmwarehub.com/firmware/ramble/) before installing. For a manual update, download the firmware and `SHA256SUMS` from the same [GitHub release](https://github.com/krachmaninoff/ramble-fm1/releases). For 1.1.2 on Windows, compare `Get-FileHash .\RAMBLE-1.1.2.fwsc -Algorithm SHA256` with the matching entry in `SHA256SUMS`. With an existing M-Bootloader, choose the normal firmware update in [M-Flasher](https://github.com/jvitkauskas/m-flasher), never **Flash Bootloader**. Keep power connected until the update finishes. Stop on any model or verification error. To leave RAMBLE, use the included update loader with another compatible package. Switching back does not restore lost data.
+Check the version shown on [The Firmware Hub](https://thefirmwarehub.com/firmware/ramble/) before installing. For a manual update, download the firmware and `SHA256SUMS` from the same [GitHub release](https://github.com/krachmaninoff/ramble-fm1/releases). For 1.2.0 on Windows, compare `Get-FileHash .\RAMBLE-1.2.0.fwsc -Algorithm SHA256` with the matching entry in `SHA256SUMS`. With an existing M-Bootloader, choose the normal firmware update in [M-Flasher](https://github.com/jvitkauskas/m-flasher), never **Flash Bootloader**. Keep power connected until the update finishes. Stop on any model or verification error. To leave RAMBLE, use the included update loader with another compatible package. Switching back does not restore lost data.
 
-The maker confirmed the revised 1.1.2 display on an FM-1. The original [1.0.0 package](firmware/RAMBLE-1.0.0.fwsc) was installed from stock V15 and custom firmware, reported USB identity `FM-1_62873104` and successfully installed another firmware afterward. The two flash-chip profiles were tested separately in emulation.
+The maker confirmed RAMBLE 1.2.0 working on an FM-1. The original [1.0.0 package](firmware/RAMBLE-1.0.0.fwsc) was installed from stock V15 and custom firmware, reported USB identity `FM-1_62873104` and successfully installed another firmware afterward. The two flash-chip profiles were tested separately in emulation.
 
-After fetching the pinned dependencies with `python tools/deps.py`, check the downloaded package offline from the repository root. Replace `SHA256_FROM_RELEASE` with the 64-character digest from `SHA256SUMS`:
+After fetching the pinned dependencies with `python tools/deps.py`, check a downloaded package offline from the repository root **at its matching tag**. For example, on `v1.2.0`, replace `SHA256_FROM_RELEASE` with the 64-character digest from `SHA256SUMS`:
 
 ```text
-node tests/mflasher.mjs RAMBLE-1.1.2.fwsc --expected-sha256 SHA256_FROM_RELEASE
+node tests/mflasher.mjs RAMBLE-1.2.0.fwsc --expected-sha256 SHA256_FROM_RELEASE
 ```
 
 ## Local player and reference
@@ -215,7 +221,9 @@ For the browser player, stop after the second command and open `build/player/ind
 
 With FFmpeg and FFprobe installed, run `uv run tools/film.py` for the feature tour or add `--trailer` for the one-minute cut. To play the score, import `build/Afterimage.rmb` under **Projects**.
 
-For the uninterrupted screen capture, run `uv run tools/screengrab.py`. It records the native screen and stereo output to `build/RAMBLE-1.1.2.mp4`.
+For the uninterrupted screen capture, run `uv run tools/screengrab.py`. It records the native screen and stereo output to a versioned MP4 in `build/`.
+
+The acoustic tables in `src/tract.h` are built in. To verify their derivation separately, `uv run tools/tract.py` checks the pinned model inputs and regenerates the values in memory. See [model attribution](NOTICES.md) and [license](LICENSES/Flite.txt). Add `--voices` to the emulator’s `--load` command to exercise all three new voices over three synth chords.
 
 For virtual boot, audio load and interrupted-save checks, replace `<package>` with the generated `.fwsc` path:
 

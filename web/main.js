@@ -154,7 +154,7 @@ async function command(k,d){
 // clamped trims, section changes and undo, never a separate UI approximation.
 const glyphs="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,?!'-:; ",glyphColumns=12
 const glyphName=i=>glyphs[i]===' '?'Space':glyphs[i]
-const voice=['Deadpan','Warm','Clear','Hush','Gravel','Glass','Pulse','Choir'], engine=['Clip','Grain','Stretch','Synth','Chime']
+const voice=['Deadpan','Warm','Clear','Hush','Gravel','Glass','Pulse','Choir','Rowan','Mara','Ellis'], engine=['Clip','Grain','Stretch','Synth','Chime']
 const section=['Intro','Verse','Chorus','Break','Bridge','Drop','Outro','End']
 const two=n=>String(n+1).padStart(2,'0')
 const timbres=['Sub','Reed','Acid','Rubber','Tines','Organ','Mallet','Pluck','Velvet','Choir','Strings','Haze','Lead','Bell','Flute','Static',

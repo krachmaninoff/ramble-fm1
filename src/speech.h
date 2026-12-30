@@ -3,12 +3,24 @@
 #include <stdint.h>
 
 enum { TEXT_LIMIT = 64, PHONE_LIMIT = 448 };
-enum { DEADPAN, WARM, CLEAR, HUSH, GRAVEL, GLASS_VOICE, PULSE_VOICE, CHOIR, SPEECH_PROFILES };
+enum { DEADPAN, WARM, CLEAR, HUSH, GRAVEL, GLASS_VOICE, PULSE_VOICE, CHOIR,
+       ROWAN, MARA, ELLIS, SPEECH_PROFILES };
 typedef struct { uint8_t phone, index; } PhoneEvent;
 typedef struct {
     PhoneEvent events[PHONE_LIMIT];
     unsigned count;
+    uint8_t beats[TEXT_LIMIT]; /* vowel groups in the clause at this text offset */
+    uint8_t delivery[TEXT_LIMIT/4]; /* two bits per text offset, compiled only */
 } Phrase;
+
+enum { TRACT_ORDER=18 };
+typedef struct {
+    float reflection[TRACT_ORDER],transmission[TRACT_ORDER],memory[TRACT_ORDER+1];
+    float time,rate,older,newer,period,remaining,carry,jitter,shimmer,air;
+    float start,body,end,amplitude,position,periodicity,envelope,flow;
+    float opening,open_step,pressure,dispersion[2];
+    unsigned phone,left,right,advance,final,wh;
+} Tract;
 
 typedef struct {
     const Phrase *program;
@@ -24,6 +36,7 @@ typedef struct {
     float accent, level, blend, blend_step;
     float curvature, clarity;
     unsigned weak;
+    Tract tract;
 } Speech;
 
 /* Prepare in foreground, then keep the published phrase immutable until idle. */

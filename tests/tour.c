@@ -51,7 +51,7 @@ int main(void){
         case 986:press(ACCEPT);break;
         case 1060:assert(!preview_line());press(SELECT);break;
         case 1080:press(EDIT);break;
-        case 1095:press(VOICE);break;
+        case 1095:action(VOICE,MARA-project.bank[ui.focus].profile);break;
         case 1110:press(PLAY);break;
         case 1170:assert(!preview_line());press(EDIT);break;
         case 1200:press(PLAY);break;

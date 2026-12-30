@@ -577,8 +577,8 @@ with sync_playwright() as pw:
     # waiting for a frame between clicks. Seven advances cannot look like zero.
     page.reload()
     wait(silent + ' && state[23]===0')
-    voices = ['Deadpan', 'Warm', 'Clear', 'Hush', 'Gravel', 'Glass', 'Pulse', 'Choir']
-    for profile in [1, 2, 3, 4, 5, 6, 7, 0]:
+    voices = ['Deadpan', 'Warm', 'Clear', 'Hush', 'Gravel', 'Glass', 'Pulse', 'Choir', 'Rowan', 'Mara', 'Ellis']
+    for profile in [*range(1,len(voices)),0]:
         click('#algo', f'state[23]==={profile}')
         assert page.text_content('#algo') == voices[profile] + ' +'
     page.click('#algo', click_count=7)
@@ -587,6 +587,14 @@ with sync_playwright() as pw:
     page.reload()
     wait(silent + ' && opened===0 && state[23]===7')
     assert page.text_content('#algo') == 'Choir +'
+    for profile in (8,9,10):
+        click('#algo', f'state[23]==={profile}')
+        click('#sel','state[126] && peak>.005 && !state[0]')
+        click('#sel','!state[126] && !state[0]')
+    click('#save', 'atob(saves()[0]||"").charCodeAt(3)===14')
+    page.reload()
+    wait(silent + ' && opened===0 && state[23]===10')
+    assert page.text_content('#algo') == 'Ellis +'
     assert not errors, errors
     browser.close()
-    print('Offline browser: bank, song, grid, worklet, takes, recovery, responsive controls, patterns, releases, V7, V8 Morph, V9 lanes and V13 voices passed')
+    print('Offline browser: bank, song, grid, worklet, takes, recovery, responsive controls, patterns, releases, V7, V8 Morph, V9 lanes and V13/V14 voices passed')

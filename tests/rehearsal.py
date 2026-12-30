@@ -186,7 +186,7 @@ with sync_playwright() as pw:
     assert page.evaluate('state.views[1].row===1 && !state.views[1].sharing')
     # Cycle after the timed answer so a slow browser cannot miss its turn.
     for profile, name in [(3, 'Hush'), (4, 'Gravel'), (5, 'Glass'), (6, 'Pulse'),
-                          (7, 'Choir'), (0, 'Deadpan'), (1, 'Warm'), (2, 'Clear')]:
+                          (7, 'Choir'), (8, 'Rowan'), (9, 'Mara'), (10, 'Ellis'), (0, 'Deadpan'), (1, 'Warm'), (2, 'Clear')]:
         click('#client .tone', f'state.views[1].tone==={profile}')
         assert page.text_content('#client .tone') == name
         assert page.evaluate('state.views[0].tone===1 && !state.views[1].sharing')

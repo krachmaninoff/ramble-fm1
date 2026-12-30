@@ -20,17 +20,18 @@ build=root/'build'
 allowed={'.gitflow','.gitignore','.gitattributes','CONTRIBUTING.md','README.md','NOTICES.md','VERSION','flow.cmd',
          'fmhub.json','LICENSE','LICENSES/Apache-2.0.txt','LICENSES/BSD-2-Clause-micro-ecc.txt',
          'LICENSES/fm1-base-NOTICE.txt','LICENSES/felucca-bsp-NOTICE.txt',
-         'LICENSES/Barlow.txt','LICENSES/Plex.txt','LICENSES/Terminus.txt'}
+         'LICENSES/Barlow.txt','LICENSES/Plex.txt','LICENSES/Terminus.txt','LICENSES/Flite.txt'}
 extensions={'board':{'.c','.h'},'src':{'.c','.h'},'web':{'.js','.html'},'tests':{'.c','.py','.mjs'},'tools':{'.py'}}
 illustrations={'docs/speech.png','docs/performance.png','docs/card.png','docs/ramble.png'}
 release_files={
+    'docs/RAMBLE-1.2.0.mp4':'d3455f877feee38a4fd3019f694097a5cc00ad3c4a1af58d209a0e6d01d8a8c7',
     'docs/RAMBLE-1.1.2.mp4':'ca5567806ea136a1de0ae6e3a43c8cff096c0835d1e4e9c09b9c730ecb0deee1',
     'docs/RAMBLE-1.1.1.mp4':'53556e358c6be4da5207d136383913a1f2d771489e0603cc2f33efb29df2ada2',
     'docs/RAMBLE-1.1.0.mp4':'c04946309998cd349ce11a26392da029ea29620cf1c9d62609a1cb0e8eb15f91',
     'docs/RAMBLE-Trailer.mp4':'326a4b48b45a49e815e1b1dba01c6e8f224cf906397130b67cb197f1c254baeb',
     'firmware/RAMBLE-1.0.0.fwsc':'af14ac2a03e4e2e5cba5165f64989b0b5bb6e0f927a3dcae3f33fdfcb19c6ba6',
-    'docs/RAMBLE-Cheat-Sheet.pdf':'90209f7595ed7cc3222ec37c7a8436389bca02c3fc0f44c47d5ff3d2dd5ca2c6',
-    'docs/RAMBLE.pdf':'c99f787b29b3f79b104e185b2da0556f0423e110167ab21f275c9a991f4e7ec1',
+    'docs/RAMBLE-Cheat-Sheet.pdf':'790392b58d62cf5aa911829bf6df906b7802c5ccae7df4febad312be60d360fb',
+    'docs/RAMBLE.pdf':'8da8a78fe590954a173bc0e4612dde27b978432d95b1e2a6b941c6b209de805e',
 }
 allowed.update({'firmware/SHA256SUMS','.github/workflows/release.yml','.github/workflows/pages.yml','web/panel.css'})
 

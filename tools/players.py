@@ -34,5 +34,6 @@ def build(cc,core,version,linked=False):
         html=html.replace('@EXAMPLES@',json.dumps([encoded(out/f'Example-{j:02}.rmb') for j in range(1,17)]))
         for path,lic,token in [(typeface.face,typeface.license_file,'@FONT@'),(typeface.mono,typeface.mono_license,'@MONO@')]:
             html=html.replace(token,encoded(path))+'\n<script type="text/plain">'+lic.read_text(encoding='utf8')+'</script>\n'
+        html+='\n<script type="text/plain">'+Path('LICENSES/Flite.txt').read_text(encoding='utf8')+'</script>\n'
         (player/'index.html').write_text(html,encoding='utf8')
     check_player(out/('session' if linked else 'player'),target,version)

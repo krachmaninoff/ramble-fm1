@@ -36,7 +36,7 @@ static void start(void){
 static void perform(int f){
     switch(f){
     /* Pick F, E, E on the grid, then let the recommendations finish the line. */
-    case 0:press(GRID);break;
+    case 0:action(VOICE,-2);action(KNOB,64-project.bank[0].k[0]);press(GRID);break;
     case 5:case 8:case 11:case 14:case 17:press(KNOB);break;
     case 25:press(ACCEPT);break;
     case 36:action(KNOB,-1);break;
@@ -50,14 +50,18 @@ static void perform(int f){
     case 170:press(ACCEPT);break;
     case 185:press(ERASE);press(GRID);break;
     case 189:case 193:case 197:press(KNOB+1);break;
-    case 201:action(KNOB,-1);break;
+    case 201:action(KNOB,-2);break;
     case 212:press(ACCEPT);break;
-    case 230:press(GRID);assert(!strcmp(project.bank[0].text,"FEEL THE BEAT!"));break;
-    /* Audition the actual draft over the groove while moving the voice controls. */
-    case 240:preview(DEADPAN);break;
-    case 300:preview(GRAVEL);break;
-    case 360:preview(GLASS_VOICE);break;
-    case 420:preview(CHOIR);break;
+    case 230:press(GRID);assert(!strcmp(project.bank[0].text,"FEEL THE BEAT?"));break;
+    /* Same speaker, words and dials. Only the punctuation changes. */
+    case 240:preview(MARA);break;
+    case 279:assert(!preview_line());press(GRID);press(ERASE);break;
+    case 283:press(KNOB);break;
+    case 289:press(ACCEPT);break;
+    case 296:press(GRID);assert(!strcmp(project.bank[0].text,"FEEL THE BEAT!"));break;
+    case 300:preview(MARA);break;
+    case 360:preview(ROWAN);break;
+    case 420:preview(ELLIS);break;
     case 477:press(EDIT);press(SONG);action(SELECT,-ui.bar);break;
     case 495:action(KNOB,-REST);break;
     case 512:press(SELECT);break;
@@ -67,6 +71,7 @@ static void perform(int f){
     /* Catch the first line cleanly. The same take feeds all three engines. */
     case 600:press(REC);assert(audio.record==0&&feed==-1);break;
     case 654:press(REC);assert(ui.track==2&&takes[slots[0]].cuts.count>=3);
+        assert(takes[slots[0]].origin.profile==ELLIS);
         assert(!strcmp(takes[slots[0]].origin.text,"FEEL THE BEAT!"));break;
     case 660:press(MIX);track(0);press(ACCEPT);break;
     case 688:press(MIX);track(2);press(KNOB+2);press(ACCEPT);break;
@@ -105,10 +110,10 @@ static void perform(int f){
     case 1725:press(HOME);action(VOICE,PULSE_VOICE-project.bank[0].profile);break;
     case 1794:press(PANIC);break;
     }
-    if(f>=252&&f<280&&f%3==0)press(KNOB);
-    if(f>=306&&f<342&&f%3==0)action(KNOB+1,-1);
-    if(f>=363&&f<399&&f%3==0)action(KNOB+2,2);
-    if(f>=426&&f<465&&f%3==0)action(KNOB+3,3);
+    if(f>=339&&f<357&&f%3==0)press(KNOB);
+    if(f>=363&&f<387&&f%3==0)action(KNOB+1,-1);
+    if(f>=396&&f<414&&f%3==0)press(KNOB+2);
+    if(f>=426&&f<459&&f%3==0)action(KNOB+3,2);
     if(f>=786&&f<822&&f%2==0)action(KNOB,-2);
     if(f>=828&&f<870&&f%3==0){action(KNOB+1,3);action(KNOB+2,2);}
     if(f>=1030&&f<1076&&f%2==0)action(KNOB+1,f<1052?-4:4);

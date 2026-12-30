@@ -24,7 +24,7 @@ Audio audio;
 POOL Take takes[SLOTS+1];
 int slots[SLOTS];
 float samples[FRAMES];
-const char *const voices[SPEECH_PROFILES]={"DEADPAN","WARM","CLEAR","HUSH","GRAVEL","GLASS","PULSE","CHOIR"};
+const char *const voices[SPEECH_PROFILES]={"DEADPAN","WARM","CLEAR","HUSH","GRAVEL","GLASS","PULSE","CHOIR","ROWAN","MARA","ELLIS"};
 const char *const sections[SECTIONS]={"INTRO","VERSE","CHORUS","BREAK","BRIDGE","DROP","OUTRO","END"};
 const char alphabet[]="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,?!'-:; ";
 _Static_assert(sizeof alphabet-2==SPACE_CELL && SPACE_CELL==GLYPH_COLS*GLYPH_ROWS-4,"wide space key");
@@ -1286,7 +1286,11 @@ static unsigned update_crc(unsigned c,const uint8_t *bytes,int n){
     return c;
 }
 static int good(Line *l,int version){
-    if(l->n>TEXT_LIMIT||l->text[l->n]||l->profile>=(version>=13?SPEECH_PROFILES:GRAVEL))return 0;
+    int profiles=version>=14?SPEECH_PROFILES:version>=13?ROWAN:GRAVEL;
+    /* A short-lived V14 prototype packed delivery in the upper nibble.
+       Discard it on import, but never accept a malformed classic ID. */
+    if(version==14&&(l->profile&15)>=ROWAN)l->profile&=15;
+    if(l->n>TEXT_LIMIT||l->text[l->n]||l->profile>=profiles)return 0;
     for(int i=0;i<4;i++)if(l->k[i]>127)return 0;
     for(int i=0;i<l->n;i++){
         l->text[i]=upper_ascii(l->text[i]);
@@ -1320,19 +1324,19 @@ static int send_project(Sink sink,int bank,unsigned *sum){
 int stream_project(Sink sink){
     if(audio.record>=0){notice(BUSY);return 0;}
     uint8_t prefs[9];source_pack(prefs);
-    /* V13 keeps V12's byte layout and expands only the profile ID range.
-       Old readers reject the whole record rather than misplaying a voice. */
-    int extended=0;
-    for(int i=0;i<LINES;i++)extended|=project.bank[i].profile>=GRAVEL;
+    /* V13 and V14 keep the V12 byte layout. Only require a newer reader
+       if a phrase or a saved take actually uses one of its voices. */
+    int highest=0;
+    for(int i=0;i<LINES;i++)if(project.bank[i].profile>highest)highest=project.bank[i].profile;
     for(int i=0;i<SLOTS;i++){
-        Take *t=&takes[slots[i]];extended|=t->n&&t->origin.profile>=GRAVEL;
+        Take *t=&takes[slots[i]];if(t->n&&t->origin.profile>highest)highest=t->origin.profile;
     }
-    int saved=extended||nonzero(prefs,sizeof prefs);
+    int saved=highest>=GRAVEL||nonzero(prefs,sizeof prefs);
     int bank=saved||nonzero(&library,sizeof library);
     int arranged=bank||nonzero(&lanes,sizeof lanes)||nonzero(stretch_quality,sizeof stretch_quality);
     int routes=arranged||morph_custom(),custom=routes||pattern_custom();
     int extra=0;for(int i=0;i<SLOTS;i++)for(int id=0;id<VARIATIONS;id++)extra|=library.synth[i][id].bank;
-    const uint8_t magic[]={'R','M','B',extended?13:saved?12:extra?11:bank?10:arranged?9:routes?8:custom?7:6};unsigned sum=~0u;
+    const uint8_t magic[]={'R','M','B',highest>=ROWAN?14:highest>=GRAVEL?13:saved?12:extra?11:bank?10:arranged?9:routes?8:custom?7:6};unsigned sum=~0u;
     if(!sink||!send_block(sink,magic,4,&sum)||!send_project(sink,bank,&sum)||
        !send_block(sink,dimensions,sizeof dimensions,&sum)||
        (custom&&!send_block(sink,&pattern,sizeof pattern,&sum))||
@@ -1395,10 +1399,10 @@ static int valid_notes(const Lanes *v,int i,const Cuts *c){
 }
 int read_project(const uint8_t *bytes,int size,int apply){
     if(apply&&(audio.run||audio.record>=0||sounding())){notice(BUSY);return 0;}
-    if(!bytes||size<648||size>PROJECT_CAP||bytes[0]!='R'||bytes[1]!='M'||bytes[2]!='B'||bytes[3]<1||bytes[3]>13)return 0;
+    if(!bytes||size<648||size>PROJECT_CAP||bytes[0]!='R'||bytes[1]!='M'||bytes[2]!='B'||bytes[3]<1||bytes[3]>14)return 0;
     int end=size-4;unsigned sum=~update_crc(~0u,bytes,end);
     for(int j=0;j<4;j++)if(bytes[end+j]!=(uint8_t)(sum>>(j*8)))return 0;
-    static const int prefixes[]={0,634,676,739,794,V5_PREFIX,V6_PREFIX,V7_PREFIX,V8_PREFIX,V9_PREFIX,V9_PREFIX,V9_PREFIX,V12_PREFIX,V12_PREFIX};
+    static const int prefixes[]={0,634,676,739,794,V5_PREFIX,V6_PREFIX,V7_PREFIX,V8_PREFIX,V9_PREFIX,V9_PREFIX,V9_PREFIX,V12_PREFIX,V12_PREFIX,V12_PREFIX};
     int version=bytes[3],prefix=prefixes[version];if(size<prefix+14)return 0;
     Browser restored=factory_browser;
     if(version>=12&&!source_unpack(&restored,bytes+4+V9_PREFIX))return 0;

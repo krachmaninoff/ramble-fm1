@@ -19,7 +19,13 @@ else:data=archive.read_bytes()
 if hashlib.sha256(data).hexdigest()!='14ca098ffc15d402d654a380d520bc8560607b62c71a336d8e29a52fe9aff7df':raise ValueError('Emulator mismatch')
 if not archive.exists():archive.write_bytes(data)
 with zipfile.ZipFile(io.BytesIO(data)) as z:
-    exe=Path(z.extract(next(p for p in z.namelist() if Path(p).name=='fm1-live.exe'),root))
+    member,=(p for p in z.namelist() if Path(p).name=='fm1-live.exe')
+    exe=root/member
+    # Windows can still hold the executable after a preceding UI run.
+    # Reuse only a byte-identical extraction of the pinned emulator.
+    if not exe.exists():z.extract(member,root)
+    if exe.is_symlink() or exe.resolve()!=exe or exe.read_bytes()!=z.read(member):
+        raise ValueError('Unexpected emulator executable')
 
 def bench(chip):
     stats=out/(chip+'.json');pcm=out/(chip+'.raw')
@@ -111,7 +117,8 @@ if '--load' in sys.argv:
         flash=Path(d)/'simulation.bin'
         subprocess.run([exe,'--fwsc',image,'--bench','300','--flash',flash],cwd=out,check=True,timeout=60)
         baseline=flash.read_bytes();assert len(baseline)==1048576
-        for mode in ('mixed','clouds','long','chords'):
+        modes=('mixed','clouds','long','chords')+ (('rowan','mara','ellis') if '--voices' in sys.argv else ())
+        for mode in modes:
             bank=Path('build',mode+'.nor').read_bytes();assert len(bank)==33*4096
             flash.write_bytes(baseline[:0x97000]+bank+baseline[0xb8000:])
             stats=out/(mode+'.json');pcm=out/(mode+'.raw')
@@ -120,6 +127,9 @@ if '--load' in sys.argv:
             r=json.loads(stats.read_bytes());a=array('h',pcm.read_bytes())[2*90000:]
             nonmono=sum(l!=r for l,r in zip(a[::2],a[1::2]));print(mode,r['starvedHalves'],nonmono,flush=True)
             assert nonmono>20000,'stereo fixture did not sound'
+            if mode in ('rowan','mara','ellis'):
+                assert bank[256:260]==b'RMB\x0e'
+                assert pcm.read_bytes()!=(out/'chords.raw').read_bytes(), 'voice did not change the mix'
             if r['starvedHalves'] or r['audioFrames']<175000:missed.append(mode)
     if missed:raise RuntimeError('Missed audio deadline: '+', '.join(missed))
     sys.exit(0)

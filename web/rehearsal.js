@@ -432,7 +432,7 @@ function unit(i){
     find('.answer').disabled=!state.connected||(!v.answer&&(!e||e.creator===v.me||e.ref<=v.floor))
     find('.answer').textContent=v.answer?'Cancel':'Answer'
     press(find('.answer'),!!v.answer)
-    find('.tone').textContent=['Deadpan','Warm','Clear','Hush','Gravel','Glass','Pulse','Choir'][v.tone]
+    find('.tone').textContent=['Deadpan','Warm','Clear','Hush','Gravel','Glass','Pulse','Choir','Rowan','Mara','Ellis'][v.tone]
     find('.shape').textContent=['Plain','Rise','Dive','Pulse'][v.shape]
     find('.handoff').textContent=v.answer?'Answer queued':v.answerLive?'Answer live':`Your turn in ${v.nextTurn} bar${v.nextTurn===1?'':'s'}`
     find('.fill').disabled=!state.connected||!!v.asking||!!v.fillAt

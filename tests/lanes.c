@@ -239,6 +239,23 @@ static void persistence(void){
     assert(takes[slots[2]].origin.profile==GRAVEL&&!sounding()&&!audio.run);
     assert(pack()==MAX_DATA);storage()[3]=12;seal(MAX_DATA);assert(!unpack(MAX_DATA));
     printf("V13 %d bytes, new phrase and take profiles restored\n",MAX_DATA);
+    advance(FRAMES);takes[slots[2]].origin.profile=MARA;
+    assert(pack()==MAX_DATA&&storage()[3]==14);
+    storage()[3]=13;seal(MAX_DATA);assert(!unpack(MAX_DATA));
+    action(VOICE,ROWAN-CHOIR);assert(journal_begin());
+    for(int j=0;j<2400&&journal_busy();j++)status=journal_poll();
+    assert(status==SAVED);init();assert(journal_load()==1&&!audio.run&&!sounding());
+    assert(project.bank[0].profile==ROWAN&&takes[slots[2]].origin.profile==MARA);
+    assert(pack()==MAX_DATA&&storage()[3]==14);
+    /* V14 development snapshots may carry an obsolete upper nibble.
+       Decode the new voice and clear those bits before resaving. */
+    project.bank[0].profile=ELLIS|0x70;takes[slots[2]].origin.profile=MARA|0x80;
+    assert(pack()==MAX_DATA&&unpack(MAX_DATA));
+    assert(project.bank[0].profile==ELLIS&&takes[slots[2]].origin.profile==MARA);
+    project.bank[0].profile=ROWAN;
+    takes[slots[2]].origin.profile=GRAVEL;assert(pack()==MAX_DATA&&storage()[3]==14);
+    storage()[3]=13;seal(MAX_DATA);assert(!unpack(MAX_DATA));
+    printf("V14 %d bytes, Rowan and Mara restored\n",MAX_DATA);
 }
 int main(void){
     variations();offsets();silence();replacement();insertion();persistence();

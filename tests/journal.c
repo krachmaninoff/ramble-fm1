@@ -302,18 +302,24 @@ int main(int argc,char **argv){
     assert(pack()==MAX_DATA&&storage()[3]==13&&journal_save());
     memcpy(pristine,nor,sizeof nor);interrupted(MAX_DATA,13);
     if(argc==2&&!strcmp(argv[1],"--audit"))return 0;
-    const char *names[]={"build/mixed.nor","build/clouds.nor","build/long.nor","build/chords.nor"};
-    for(int group=0;group<4;group++){
+    const char *names[]={"build/mixed.nor","build/clouds.nor","build/long.nor","build/chords.nor",
+                         "build/rowan.nor","build/mara.nor","build/ellis.nor"};
+    for(int group=0;group<7;group++){
         memset(nor,255,sizeof nor);init();
+        if(group>=4){
+            project.bank[0]=(Line){"CAN YOU HEAR ME? THE SUN IS GOING DOWN.",39,
+                                   ROWAN+group-4,{72,48,127,18}};
+            assert(strlen(project.bank[0].text)==project.bank[0].n);
+        }
         for(int i=0;i<3;i++){
             takes[i].n=CAP;takes[i].origin=project.bank[0];
             for(int j=0;j<CAP;j++)takes[i].pcm[j]=(int16_t)(190*(j%(61+i*4))-5900);
-            project.patch[i].mode=group?group:i;project.patch[i].ratio=2;project.patch[i].trim[2]=1;
+            project.patch[i].mode=group>=3?SUB:group?group:i;project.patch[i].ratio=2;project.patch[i].trim[2]=1;
             project.patch[i].grain[1]=170;project.patch[i].grain[2]=60;
             project.part[i].enabled=1;project.part[i].step[0]=25;
             project.mix.channel[i+2].pan=35+i*65;project.mix.channel[i+2].plate=40;project.mix.channel[i+2].delay=50;
         }
-        if(group==3){
+        if(group>=3){
             library.drum[0]=(Beat){3,0,9};
             for(int i=0;i<3;i++)library.synth[i][0]=(Sound){(4+i)|(LOOP_MODE<<4)|64,64,1};
         }

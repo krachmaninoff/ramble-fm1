@@ -44,7 +44,7 @@ CHAPTERS=[
  ]),
  ('Preview a line',[
     Shot('tour',960,1080,'One tap.\nJust the voice.','On Voice, tap SEL to hear the selected line\nonce. The drums stay silent.','SEL    /    SPEAK'),
-    Shot('tour',1080,1200,'Try a whisper.','In Edit, turn PRESETS to Hush. Press PLAY\nto hear the draft without leaving the editor.','PRESETS    /    PLAY TO PREVIEW'),
+    Shot('tour',1080,1200,'Try Mara.','In Edit, turn PRESETS to Mara. Press PLAY\nto hear the draft without leaving the editor.','PRESETS    /    PLAY TO PREVIEW'),
     Shot('tour',1200,1320,'Keep the beat.','Back on Voice, PLAY starts the song. Tap SEL\nto try line 02 over the running drums.','PLAY    /    SONG      SEL    /    SPEAK'),
  ]),
  ('Solo and mute',[
