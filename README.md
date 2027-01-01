@@ -10,18 +10,18 @@ Type a sentence. Let a second voice answer it over a beat. Record one word, free
 
 ## New in 1.3 · From a sentence to a beat
 
-[**Watch RAMBLE 1.3.0 · Last Signal**](docs/RAMBLE-1.3.0.mp4) · Five lines in 90 seconds, starting from a blank project. The performance uses RAMBLE’s native screen and stereo output. Follow along on [page 2 of the cheat sheet](docs/RAMBLE-Cheat-Sheet.pdf#page=2).
+[**Watch RAMBLE 1.3.0 · Ambient house from two phrases**](docs/RAMBLE-1.3.0.mp4) · Follow the illuminated controls on the FM-1 diagram. Each instruction describes the next gesture. The screen and stereo mix come from RAMBLE. [Page 2 of the cheat sheet](docs/RAMBLE-Cheat-Sheet.pdf#page=2) has the patch settings and step numbers.
 
 | Time | What to watch for |
 |:---|:---|
-| 0:00 | Enter **CAN YOU HEAR ME?** with the grid and word suggestions. Compare Deadpan and Mara. |
-| 0:05 | Open PHRASES. Rowan reads **THE LAST STAR WENT OUT.** Try **WE TAUGHT THE DARK TO SING.** with Hush, then print Mara’s reading to A. |
-| 0:16 | Isolate **SING**, play the cut at three pitches and tap OCT+ to sustain it. Switch between Aura and Hollow. |
-| 0:27 | Let the plate ring. Play Halo chords on C against the held vowel. |
-| 0:34 | Print **GIVE IT A HEARTBEAT!** with Ellis on B. Chop it, pitch the two halves of **HEARTBEAT** and add clocked ping-pong delay. |
-| 0:48 | The first kick lands. Build the snare and hats, then bring in a live Reese bass part at 0:56. |
-| 1:04 | Return to the question over the drone. Warp the cuts through Stretch and Grain, then bring the beat back at 1:12. |
-| 1:23 | Let the signal fade. Rowan answers: **I CAN HEAR YOU.** |
+| 0:00 | Compare Deadpan and Mara on **HELLO?**. Slow the line, print it to A and isolate the second syllable. |
+| 0:15 | Tap OCT+ to sustain the vowel. Change pitch and width, then play the vocal pad from the keys. |
+| 0:28 | Choose Halo on C and set a looping minor chord beneath the voice. |
+| 0:48 | Type **CAN YOUR HEAR ME?** using the keys, suggestions and character grid. Choose Rowan for the lower register. |
+| 1:17 | Print to B. Trim **ME** to the vowel and play it an octave down. Set its envelope and write an offbeat bass pattern. |
+| 1:56 | Start the pad and bass at 120 BPM. Add the first kick at 2:04, then a backbeat, hats and a house variation. |
+| 2:18 | Balance the bass in Mix. Switch C from Halo to Rhodes and play short chords. |
+| 2:48 | Solo A, speak both lines again, then mute the pad. Clear solos at **3:00** to bring the beat back. |
 
 ### Make your own beat
 
@@ -251,7 +251,7 @@ For the browser player, stop after the second command and open `build/player/ind
 
 With FFmpeg and FFprobe installed, run `uv run tools/film.py` for the feature tour or add `--trailer` for the one-minute cut. To play the score, import `build/Afterimage.rmb` under **Projects**.
 
-For the uninterrupted screen capture, run `uv run tools/screengrab.py`. It records the native screen and stereo output to a versioned MP4 in `build/`.
+For the follow-along performance, run `uv run tools/screengrab.py`. It combines the native LCD, stereo output and control events with the illustrated FM-1 panel and writes a versioned MP4 in `build/`.
 
 The acoustic tables in `src/tract.h` are built in. To verify their derivation separately, `uv run tools/tract.py` checks the pinned model inputs and regenerates the values in memory. See [model attribution](NOTICES.md) and [license](LICENSES/Flite.txt). Add `--voices` to the emulator’s `--load` command to exercise the three conversational voices over synth chords and a separate three-drone performance.
 

@@ -91,7 +91,7 @@ def song():
               'reply, give the drums a bar to themselves,\n'
               'then bring the reply back to close the loop.',
               'From Deadpan turn ALGO left for Ellis, Mara or Rowan. Press SEL to listen.')
-    p.still(0,capture('first',0),'01    BLANK OR EXAMPLE')
+    p.still(0,capture('first',0),'01    VOICE')
     p.still(1,frame(110),'02    CHARACTERS')
     p.still(2,frame(176),'03    PHRASES')
     p.still(3,frame(1020),'04    SONG')
@@ -365,18 +365,18 @@ def controls():
 
 
 def cheat():
-    p=Sheet(2,'First beat','LAST SIGNAL   /   Follow the video from an\nempty project. Turn a single word into a\ndrone, then build a beat around it.',
+    p=Sheet(2,'First beat','AMBIENT HOUSE   /   Two questions become\na pad and a bass line. Add chords on C, then\nbuild a drum pattern underneath.',
             'Long prints and drones need RAMBLE 1.3 or later. Back up before switching.',total=3)
-    for i,(src,n,title) in enumerate([('first',3,'01    HEAR THE LINE'),('first',9,'02    HOLD A WORD'),('first',6,'03    CHOP ON B'),('first',7,'04    ADD DRUMS')]):
+    for i,(src,n,title) in enumerate([('first',3,'01    HEAR THE LINE'),('first',9,'02    PAD ON A'),('first',6,'03    BASS ON B'),('first',7,'04    ADD DRUMS')]):
         p.still(i,capture(src,n),title)
     p.block(0,'Write and speak',
-            'Press EDIT. Type C A and turn SELECT to CAN.\nSEL accepts it. Add YOU, HEAR and ME. Erase\nthe final space with OCT−. LFO opens the grid.\nK1 and K2 choose ?. SEL inserts. LFO returns.\nPLAY speaks. Turn ALGO left twice for Mara.\nEDIT finishes. ARP opens the phrase bank.')
-    p.block(1,'Hold the last word',
-            'SELECT a blank slot. SEL opens it. Write WE\nTAUGHT THE DARK TO SING. Press REC to print\nthe line to A. Turn ALGO to SING. Play the cut\non the keys. Tap OCT+ to hold a drone. Turn\nSELECT for Aura, Hollow or Static. K2 changes\npitch and K4 adds space. HOME leaves it on.')
-    p.block(2,'Chop the reply',
-            'Press ENV. Type GIVE IT A HEARTBEAT! Turn\nALGO to Ellis. Press REC to print to B. Press\nSEQ for six hits. Turn ALGO to a syllable and\nK2 for pitch. Tap white keys to place it. Hold\nOCT− and tap to erase. K3 moves from Clip\nto Grain and Stretch. K4 adds space.')
+            'Press EDIT and type HELLO. LFO opens the\ngrid. Use K2 for the row and K1 for the letter.\nSelect ? and press SEL. EDIT finishes the line.\nSEL speaks it. Turn ALGO left twice for Mara.\nSet K2 to 45 and K1 to 41. Press REC to print\nthe whole phrase to the first free track.')
+    p.block(1,'Sustain a vowel',
+            'On A turn ALGO to HELLO 2. Lower K4 to 59.\nSEL plays the cut. Tap OCT+ to hold it. K2 sets\npitch and K3 changes width. Turn PRESETS to\nC. Turn SELECT past Stretch to the synth bank.\nChoose Halo with ALGO. Hold OCT− for K2 Loop\nand K3 Min. Play the chord from the keys.')
+    p.block(2,'Make a bass hit',
+            'HOME then ENV opens a new line. Type CAN\nYOUR HEAR ME? Choose Rowan. Set K1 to 46,\nK2 to 44. REC prints to B. ALGO picks ME.\nTurn K1 to trim the attack. Press ENV. Set\nK4 On, K2 to 180 ms and K3 to 65 ms. EDIT\nreturns. Turn SELECT to Grain, then tap SEQ.')
     p.block(3,'Bring in the drums',
-            'Set K1 to 120 BPM. Turn PRESETS to DRUMS.\nStart with kick steps 1, 7 and 11. Turn SELECT\nto snare and tap 5 and 13. Select hats and tap\n3, 7, 11 and 15. SEQ calls a fill. On C, turn\nSELECT past Stretch to the synth bank. Pick\nReese with ALGO and play the bass live.')
+            'Set K3 to Clip, K1 to 120 BPM and K2 to −12.\nTap 3, 7, 11 and 15. Set K2 to −5 and tap 16.\nPress PLAY. Turn PRESETS to Drums. Set K4\nto Jack. Tap 1, 5, 9 and 13. SELECT the snare\nand tap 5 and 13. Add hats on 3, 7, 11 and 15.\nGLO opens Mix. OCT− with SEL clears solos.')
     p.table('On stage',[
         ('SONG','K1 part, K2 rows, K3 tempo, K4 repeats. ENV copies. OCT+ queues a row.'),
         ('OCT− + SEQ','Cycle EUCLID, ORBIT and GATE outside SONG. OCT+ with SEL enables.'),

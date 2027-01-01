@@ -21,7 +21,7 @@ def frame(src,index):
 
 SHOTS=[
     ('Signature','relay',69,'Press any key to skip the silent opening.'),
-    ('Start','first',0,'Start empty with EDIT. SEL loads the optional example.'),
+    ('Start','first',0,'To follow the lesson, type HELLO? on a blank line and press EDIT to finish.'),
     ('Voice','band',80,'SEL previews one line. PLAY starts the song. While typing, PLAY previews.'),
     ('Suggestions','relay',312,'Type at the cursor. Turn SELECT to browse. SEL accepts the highlighted word.'),
     ('Characters','relay',366,'K1 picks a character. K2 moves a row. SEL inserts. LFO returns to suggestions.'),
@@ -32,7 +32,7 @@ SHOTS=[
     ('Print','first',4,'REC on Voice prints the selected line from the start.'),
     ('Record','relay',559,'OCT+ with REC on Voice catches live speech.'),
     ('Clip','first',5,'K1 and K2 set the edges. K3 sets loop mode.'),
-    ('Chop','first',6,'SEQ on a fresh clip starts a beat. ALGO picks the next cut.'),
+    ('Chop','first',6,'Set K2 to −12 and place one cut on the offbeats with the white keys.'),
     ('Drone','first',9,'Tap OCT+ on a clip. SELECT changes the sustained texture.'),
     ('Grain','relay',734,'SEL pins the read position. The grains keep playing.'),
     ('Stretch','relay',860,'K1 sets time. K3 and K4 tune independently.'),
