@@ -10,7 +10,7 @@
 #endif
 #include "core.h"
 
-enum { START=10*30, PRINT_MIX=74*30, RESTART=82*30, DROP=138*30, END=164*30 };
+enum { START=22*30, DRUMS_IN=34*30, PRINT_MIX=74*30, RESTART=82*30, DROP=138*30, END=164*30 };
 static const char first[]="HELLO?",second_line[]="CAN YOU HEAR ME";
 static const char uplink[]="NO SIGNAL FROM EARTH",reply[]="WE ARE NOT ALONE";
 enum { FX_KEY,SEL_KEY,ENV_KEY,LFO_KEY,EDIT_KEY,GLO_KEY,HOME_KEY,SAVE_KEY,
@@ -72,25 +72,33 @@ static void voice_lesson(int f){
     switch(f){
     case 12:assert(!project.bank[0].n&&empty_drums());edit();break;
     case 81:assert(!strcmp(project.bank[0].text,"HELLO"));play();break;
-    case 95:case 207:tap(LFO_KEY,GRID,1);break;
-    case 119:case 130:case 141:knob(2,1);break;
-    case 157:case 169:knob(1,1);break;
-    case 188:sel();assert(!strcmp(project.bank[0].text,first));break;
-    case 225:play();break;
-    case 263:case 275:algo(-1);break;
-    case START:assert(ui.edit&&project.bank[0].profile==MARA);tap(SEQ_KEY,LINE_BEAT,1);break;
-    case 625:print_line(0);break;
-    case 678:assert(can_chop());tap(SEQ_KEY,CHOP,1);break;
+    case 102:case 387:tap(LFO_KEY,GRID,1);break;
+    case 113:case 123:case 133:knob(2,1);break;
+    /* Same word, same voice, same knobs. Only the written mark changes. */
+    case 145:case 211:case 277:case 343:sel();break;
+    case 158:case 224:case 290:case 356:
+        assert(!preview_line()&&project.bank[0].profile==DEADPAN);
+        assert(project.bank[0].n==6&&project.bank[0].text[5]==".,!?"[(f-158)/66]);play();break;
+    case 187:case 253:case 319:tap(DOWN_KEY,ERASE,1);break;
+    case 199:case 261:case 269:knob(1,1);break;
+    case 331:knob(1,-1);break;
+    case 398:case 408:algo(-1);break;
+    case 417:case 468:case 520:case 566:
+        assert(ui.edit&&project.bank[0].profile==MARA&&!preview_line());play();break;
+    case 608:assert(!preview_line());print_line(0);break;
+    case START:assert(can_chop()&&!audio.run);tap(SEQ_KEY,CHOP,1);break;
     case 776:tap(ENV_KEY,UNDO,1);panel[0]|=1<<DOWN_KEY;assert(!project.part[0].enabled);break;
     case 809:algo(1);check_cut(0,"HELLO",2);break;
     case 878:assert(ui.note==-19);step(3);break;
     case 896:step(7);break;
     case 914:step(11);break;
     case 933:step(15);break;
-    case 964:tap(ENV_KEY,ENV,1);break;
-    case 987:sel();break;
-    case 1010:edit();break;
-    case 1031:track(-1);assert(ui.track==1);break;
+    case 947:tap(ENV_KEY,ENV,1);break;
+    case 963:sel();break;
+    case 979:edit();break;
+    case 994:track(-1);assert(ui.track==1);break;
+    case DRUMS_IN:
+        assert(empty_drums()&&audio.run&&!audio.step&&!audio.clock);sel();assert(!empty_drums());break;
     case 1050:case 1060:case 1070:knob(4,1);break;
     case 1093:case 1103:case 1113:knob(2,1);break;
     case 1153:home();break;
@@ -106,10 +114,10 @@ static void voice_lesson(int f){
     case 1452:assert(project.bank[1].profile==ROWAN);play();break;
     case 1575:print_line(1);break;
     }
-    knob(1,sweep(f,315,38,-35));
-    knob(2,sweep(f,380,34,14)+sweep(f,555,32,-17));
-    knob(3,sweep(f,441,30,-25)+sweep(f,590,28,25));
-    knob(4,sweep(f,502,31,42));
+    knob(1,sweep(f,435,28,-35));
+    knob(2,sweep(f,477,19,14)+sweep(f,573,15,-17));
+    knob(3,sweep(f,498,18,-25)+sweep(f,588,15,25));
+    knob(4,sweep(f,538,24,42));
     knob(2,sweep(f,831,39,-19));
     knob(1,sweep(f,1490,38,-25));knob(3,sweep(f,1533,30,12));
 }
@@ -224,7 +232,7 @@ static void describe(void){
     panel[9]=rhythm?2:ui.edit&&!ui.grid?1:0;
     if(rhythm)for(int j=0;j<16;j++)if(lane_step(ui.track,0,ui.lane,j))panel[10]|=1<<j;
     panel[11]=rhythm?lane_position(ui.track):-1;
-    panel[12]=audio.run|(audio.record>=0?2:0)|(audio.audition==ui.focus+1?4:0);
+    panel[12]=audio.run|(audio.record>=0?2:0)|(audio.audition==ui.focus+1?4:0)|(empty_drums()?8:0);
     panel[13]=ui.track;
     panel[14]=audio.record>=0?1:ui.bus?2:ui.pattern==ENV?3:ui.grid?4:ui.edit?5:
         ui.steps?6:ui.track==1?7:i<0?8:atmosphere(i)?9:project.patch[i].mode==GRAIN?10:
@@ -236,7 +244,7 @@ static void describe(void){
     if(audio.record<0)for(int j=0;j<SLOTS;j++)if(!takes[slots[j]].n){panel[21]=j;break;}
 }
 int main(int argc,char **argv){
-    static const int shots[]={4,1254,192,365,1591,1638,1952,1150,2965,2620,2248,3842};
+    static const int shots[]={4,1254,351,478,1591,1638,1952,1150,2965,2620,2248,3842};
     FILE *stills=NULL;unsigned shot=0;
     if(argc>1){
         assert(argc==2&&!strcmp(argv[1],"--stills"));
@@ -257,7 +265,8 @@ int main(int argc,char **argv){
         for(int pos=0;pos<1470;){
             int n=1470-pos;if(n>FRAMES)n=FRAMES;
             float *s=render(n);
-            if(f<START)assert(!audio.kick&&!audio.snare&&!audio.hat&&!meters[1]);
+            if(f<DRUMS_IN)assert(empty_drums()&&!audio.kick&&!audio.snare&&!audio.hat&&!meters[1]);
+            if(f==DRUMS_IN&&!pos)assert(audio.kick>0&&meters[1]);
             for(int j=0;j<n;j++){
                 float l=s[j],r=second[j];assert(l<1&&l>-1&&r<1&&r>-1);
                 float a=l<0?-l:l,b=r<0?-r:r;if(a>peak)peak=a;if(b>peak)peak=b;

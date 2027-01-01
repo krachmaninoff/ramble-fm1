@@ -23,23 +23,25 @@ CUES=[
     (0,'EDIT','Open an empty line.'),
     (32,'KEYS','Type H E L L O using the two rows of keys.'),
     (78,'PLAY / LFO','Preview the word and open the punctuation grid.'),
-    (115,'K2 / K1','Choose a row, then turn to the question mark.'),
-    (177,'SEL / LFO','Insert the character and return to the text.'),
-    (219,'PLAY','Hear the draft on its own.'),
-    (253,'ALGO / SEQ','Choose a voice and loop the line over a beat.'),
-    (314,'K1','Lower Rate to give each syllable more time.'),
-    (373,'K2','Raise Pitch to lift the register of the voice.'),
-    (436,'K3','Lower Formant for a darker vowel at the same pitch.'),
-    (492,'K4','Add Air for a breathier attack.'),
-    (550,'K2 / K3','Bring Pitch down and restore the vowel shape.'),
-    (620,'REC','Print the complete phrase to A while the drums play.'),
-    (670,'SEQ','Chop the syllables into a pattern.'),
+    (109,'K2','Move down to the punctuation row.'),
+    (139,'SEL / PLAY','Insert a period and hear the pitch fall.'),
+    (182,'OCT− / K1 / SEL / PLAY','Try a comma for a small lift and a short pause.'),
+    (248,'OCT− / K1 / SEL / PLAY','Try an exclamation mark for a stronger accent.'),
+    (314,'OCT− / K1 / SEL / PLAY','Choose a question mark to lift the last vowel.'),
+    (379,'LFO / ALGO / PLAY','Return to the text and preview a different voice.'),
+    (431,'K1 / PLAY','Lower Rate and preview the slower syllables.'),
+    (473,'K2 / K3 / PLAY','Raise Pitch and lower Formant for a darker vowel.'),
+    (534,'K4 / PLAY','Add Air and preview the breathier voice.'),
+    (571,'K2 / K3','Bring Pitch down and restore the vowel shape.'),
+    (604,'REC','Print the complete question to A.'),
+    (654,'SEQ','Chop the syllables into a pattern without drums.'),
     (754,'OCT− & ENV','Undo the pattern and keep the recording.'),
     (796,'ALGO','Choose the last syllable of HELLO.'),
     (827,'K2','Lower the next notes by 19 semitones for bass.'),
     (873,'WHITE KEYS','Play the vowel on steps 3, 7, 11 and 15.'),
-    (951,'ENV / SEL','Enable the envelope to shorten the bass notes.'),
-    (1002,'EDIT / PRESETS','Return to the track and select Drums.'),
+    (942,'ENV / SEL','Enable the envelope to shorten the bass notes.'),
+    (975,'EDIT / PRESETS','Return to the track and select Drums.'),
+    (1011,'SEL','Bring in the drums on the downbeat.'),
     (1046,'K4','Choose the drum kit.'),
     (1086,'K2','Load the House pattern on the three lanes.'),
     (1141,'HOME / ENV','Return to Voice and open a second line.'),
@@ -139,7 +141,7 @@ def roles(track,page,preview,chop,flags,mix,beat,fill,dst,transport):
         b[8:10]=['Arp','Back'];b[11:]=['Capture','Erase','Map']
     elif page==7:
         d=['Lane','Track','','Tempo','Style','Part','Kit','Volume']
-        b[1:5]=['Fill' if running else 'Add beat','','Morph',''];b[6]='Voice'
+        b[1:5]=['Add beat' if transport&8 else 'Fill' if running else '','','Morph',''];b[6]='Voice'
         b[9]='Cancel' if fill else 'Fill' if running else 'Song';b[11:]=['Drums','Detail','Map']
     elif page in (9,10,11,12):
         d=['Texture' if page==9 else 'Engine','Track','Slice']+{

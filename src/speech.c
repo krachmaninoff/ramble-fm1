@@ -394,6 +394,19 @@ static int weak_beat(unsigned prev,unsigned c,unsigned next) {
     return 0;
 }
 
+/* A release with no written mark is distinct from an explicit full stop. */
+enum { UNMARKED=256 };
+static int ending(const Phrase *p,unsigned j){
+    int c=p->events[j].phone;
+    return c==','&&j+1==p->count?UNMARKED:c;
+}
+static void bend(Speech *s,float end,float arch,int pair){
+    if(pair)end=s->pitch_target+.30f*(end-s->pitch_target);
+    float step=16.f/s->duration;
+    s->slope=(end-s->pitch_target+4*arch)*step;
+    s->curvature=-8*arch*step*step;
+}
+
 /* Look through a short coda ("lights?"), not the entire remaining phrase.
  * Count a diphthong as a single beat and carry the pitch into its release. */
 static void articulate(Speech *s, unsigned c, unsigned next) {
@@ -404,8 +417,7 @@ static void articulate(Speech *s, unsigned c, unsigned next) {
     for (unsigned j=s->cursor+1; vowel && j<s->program->count && j<=s->cursor+6; ++j) {
         unsigned ch=ev[j].phone;
         if (ch=='.' || ch=='?' || ch=='!' || ch==',') {
-            /* The compiler's final comma is a playback tail, not a clause. */
-            boundary=ch==',' && j+1==s->program->count ? '.' : (int)ch;
+            boundary=ending(s->program,j);
             break;
         }
         /* Digit expansions end in a space, even before a question mark. */
@@ -414,6 +426,18 @@ static void articulate(Speech *s, unsigned c, unsigned next) {
             if (after->voiced || after->hiss) break;
         }
         if (nucleus(ch) && !(pair && j==s->cursor+1)) break;
+    }
+    if(s->profile==DEADPAN){
+        /* Stay on the clock and at one pitch until the marked vowel. Carry
+           its pitch through a voiced coda; reset at the following gap. */
+        s->slope=s->curvature=s->accent=0;
+        if(!phones[c].voiced&&!phones[c].hiss)s->pitch_target=s->inflection=0;
+        if(boundary&&boundary!=UNMARKED){
+            float end=boundary=='?'?.36f:boundary==','?.13f:boundary=='!'?-.12f:-.22f;
+            s->accent=boundary=='!'?.42f:0;
+            bend(s,end,boundary=='!'&&!tail?.26f:0,pair);
+        }
+        return;
     }
     int warm=s->profile==WARM, clear=s->profile==CLEAR;
     unsigned x=ev[s->cursor].index;
@@ -474,7 +498,8 @@ static void articulate(Speech *s, unsigned c, unsigned next) {
         /* Quadratic pitch gesture at control rate. Delay a question's rise,
          * lean into a stressed vowel, carry the apex across a diphthong. */
         float end=boundary=='?' ? .27f : boundary=='!' ? -.21f :
-                  boundary=='.' ? -.16f : boundary==',' ? .065f : s->pitch_target-.065f;
+                  boundary=='.' ? -.24f : boundary==UNMARKED ? -.16f :
+                  boundary==',' ? .065f : s->pitch_target-.065f;
         float arch=boundary=='?' ? -.063f : tail || s->weak ? 0 :
                    boundary=='!' ? .11f : clear ? .082f : warm ? .061f : .034f;
         if(!boundary&&!tail&&!s->weak){
@@ -482,10 +507,7 @@ static void articulate(Speech *s, unsigned c, unsigned next) {
             if(s->profile==PULSE_VOICE)end=s->pitch_target-.19f;
             if(s->profile==CHOIR)arch=.072f;
         }
-        if (pair) end=s->pitch_target+.30f*(end-s->pitch_target);
-        float step=16.f/s->duration;
-        s->slope=(end-s->pitch_target+4*arch)*step;
-        s->curvature=-8*arch*step*step;
+        bend(s,end,arch,pair);
     } else {
         s->accent=.92f;
         s->slope=0;
@@ -576,23 +598,22 @@ void speech_render(Speech *s, const int controls[4], float *mono, unsigned frame
         PhoneEvent ev = s->program->events[s->cursor];
         const Phone *phone = &phones[ev.phone];
         if (!(s->elapsed%16)) {
-            unsigned next=style && s->cursor+1<s->program->count ? s->program->events[s->cursor+1].phone : ' ';
+            unsigned next=s->cursor+1<s->program->count ? s->program->events[s->cursor+1].phone : ' ';
             if (!s->elapsed) {
                 s->character = ev.index;
                 /* Integer rate curve without a reciprocal multiply on pi32v2. */
                 unsigned samples_per_ms = 70-(((unsigned)controls[0]*205u)>>9);
                 s->duration = phone->ms*samples_per_ms;
                 s->closure = phone->closure*samples_per_ms;
-                if (style) articulate(s,ev.phone,next);
+                articulate(s,ev.phone,next);
             }
             float scale = .78f + controls[2]*.0035f;
             float breath = controls[3]/127.f;
-            /* A flat clocked fundamental: punctuation affects cadence, not pitch. */
+            s->pitch_target+=s->slope;
+            s->slope+=s->curvature;
+            s->inflection+=(style==CLEAR||!style ? .036f : .024f)*(s->pitch_target-s->inflection);
             if (style) {
                 scale*=colour->tract;
-                s->pitch_target+=s->slope;
-                s->slope+=s->curvature;
-                s->inflection+=(style==CLEAR ? .036f : .024f)*(s->pitch_target-s->inflection);
                 s->blend+=s->blend_step;
                 s->level+=.052f*(s->accent-s->level);
             }
@@ -601,10 +622,11 @@ void speech_render(Speech *s, const int controls[4], float *mono, unsigned frame
             float target = silent ? 0 : phone->voiced*.01f;
             float hiss = silent ? 0 : phone->hiss*.01f + target*breath*.12f;
             float attack=.18f;
-            if (style && silent) {
+            if (!style) target*=1+s->accent;
+            else if (silent) {
                 /* Residual voicing under /b d g/, no air before release. */
                 target=phone->voiced*.0028f;
-            } else if (style) {
+            } else {
                 target*=s->level;
                 hiss=phone->hiss*.01f;
                 if (phone->closure) {

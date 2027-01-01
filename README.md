@@ -14,10 +14,12 @@ Type a sentence. Let a second voice answer it over a beat. Record one word, free
 
 | Time | What to watch for |
 |:---|:---|
-| 0:00 | Start with a blank line. Type **HELLO** on the two rows of keys and add **?** from the character grid. |
-| 0:10 | Loop the line over a pulse. Compare Rate, Pitch, Formant and Air on successive bars. |
-| 0:21 | Print to A, try SEQ Chop, then undo the pattern. Pitch the last syllable down 19 semitones for offbeat bass. |
-| 0:34 | Select the Jack kit and House pattern. Type **CAN YOU HEAR ME** using suggestions. |
+| 0:00 | Start with a blank line. Type **HELLO** on the two rows of keys and press PLAY. |
+| 0:05 | Compare **HELLO.** **HELLO,** **HELLO!** and **HELLO?** on Deadpan. Only the punctuation changes. |
+| 0:13 | Switch to Mara. Preview the question as you change Rate, Pitch, Formant and Air. |
+| 0:20 | Print to A, try SEQ Chop, then undo the pattern. Pitch the last syllable down 19 semitones for offbeat bass. |
+| 0:34 | Press SEL on the empty drum grid for the first kick. Select the Jack kit and House pattern. |
+| 0:38 | Type **CAN YOU HEAR ME** using suggestions. |
 | 0:52 | Print Rowan’s voice to B and tap SEQ. Put **HEAR** on the downbeat, repeat it higher and answer with **ME**. |
 | 1:06 | GLO opens Mix. Add delay and plate to B. Select empty C, press REC on the downbeat and capture one bar at 120 BPM. |
 | 1:17 | Stop the originals and audition C. Restart the beat with HOME then OCT−. |
@@ -53,7 +55,7 @@ From CLIP, tap **OCT+ · Drone**. RAMBLE finds a strong region of the selected s
 
 All three run offline. Each has its own acoustic and intonation models. Emphasis follows the phrase automatically. Pronunciation is still rule-based and unfamiliar words can sound synthetic. The [local build](#build-locally) includes dry listening examples in `build/Rowan.wav`, `build/Mara.wav` and `build/Ellis.wav`.
 
-**Punctuation shapes delivery.** Try `WE ARE READY, WE CAN GO.` on Mara. Change the comma to a period, exclamation mark or question mark and press SEL after each edit. A comma leaves the voice open for the next words. A period settles and pauses longer. An exclamation puts more weight on the stressed words, then falls. A yes/no question lifts gently; questions beginning with *where*, *what* or *how* usually settle. Deadpan keeps its fixed pitch. Listen to `build/Punctuation.wav` for the four readings at one rate and gain.
+**Punctuation shapes all eleven voices.** Type `WE ARE READY, WE CAN GO.` and press PLAY in the editor. A comma lifts the vowel before a short pause. A period brings the pitch down. An exclamation adds a strong accent, then falls. A yes/no question rises. On Rowan, Mara and Ellis, questions beginning with *where*, *what* or *how* usually settle. Deadpan stays flat until the last vowel before a mark. To compare endings, tap OCT− to erase the mark, use LFO to open the grid, insert another with SEL and press PLAY again.
 
 **Writing a line:** Type beside **TYPE A LINE**. The key diagram and suggested words stay below the text during preview. Outlined labels such as SELECT are encoders. Filled labels such as SEL are buttons. K1–K4 stay in the same positions as on VOICE.
 

@@ -40,14 +40,39 @@ static Reading read_line(unsigned style,char mark,FILE *preview){
            style,mark,r.duration/44.1,r.pause/44.1,r.peak,r.landing,r.power);
     return r;
 }
+/* Test the actual last word before the release. A longer silent tail or
+   a changed pitch target after the word can't satisfy this check. */
+static void endings(unsigned style){
+    unsigned hashes[5]={0};float hz[5]={0};
+    for(int m=0;m<5;m++){
+        char text[]="HELLO ";text[5]=".,!?"[m];
+        Phrase p;Speech s;int k[]={76,48,64,12};
+        assert(phrase_compile(&p,text,strlen(text)));speech_start(&s,&p);s.profile=style;
+        unsigned frames=0;
+        while(s.playing){
+            PhoneEvent ev=p.events[s.cursor];float x;speech_render(&s,k,&x,1);frames++;
+            if(strchr("AEIOUaeiou@VR",ev.phone)){
+                hz[m]=44100*s.pitch;
+                hashes[m]=(hashes[m]^(uint16_t)(int16_t)(x*32767))*16777619u;
+            }
+        }
+        assert(frames==speech_frames(&p,style,k[0]));
+        for(int j=0;j<m;j++)assert(hashes[j]!=hashes[m]);
+    }
+    printf("%u HELLO | period %.1f comma %.1f emphasis %.1f question %.1f plain %.1f Hz\n",style,hz[0],hz[1],hz[2],hz[3],hz[4]);
+    assert(hz[0]<hz[4]&&hz[1]>hz[4]&&hz[3]>hz[1]&&hz[3]>hz[0]*1.12f);
+}
 int main(void){
     setbuf(stdout,NULL);
     FILE *f=fopen("build/Punctuation.pcm","wb");assert(f);
     for(unsigned style=DEADPAN;style<SPEECH_PROFILES;style++){
+        endings(style);
         Reading r[4];
         for(int i=0;i<4;i++)r[i]=read_line(style,",.!?"[i],style==MARA?f:NULL);
         if(style==DEADPAN){
-            for(int j=1;j<4;j++)assert(r[j].peak==r[0].peak&&r[j].landing==r[0].landing);
+            assert(r[0].pause<r[1].pause&&r[0].landing>r[1].landing*1.2);
+            assert(r[3].landing>r[0].landing*1.1&&r[2].peak>r[1].peak*1.1);
+            assert(r[2].landing<r[2].peak*.9&&r[2].power>r[1].power);
             continue;
         }
         if(style<ROWAN){
@@ -62,7 +87,7 @@ int main(void){
         assert(r[0].duration<r[1].duration&&r[0].landing>r[1].landing*1.05);
         assert(r[2].power>r[1].power*1.08&&r[2].peak>r[1].peak*1.04);
         assert(r[2].landing<r[2].peak*.9);
-        assert(r[3].landing>r[0].landing&&r[3].landing<r[1].landing*1.2);
+        assert(r[3].landing>r[0].landing*1.03&&r[3].landing<r[1].landing*1.42);
     }
     assert(!fclose(f));
 }

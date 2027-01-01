@@ -370,9 +370,9 @@ def cheat():
     for i,(src,n,title) in enumerate([('first',2,'01    ADD A MARK'),('first',7,'02    HOUSE BEAT'),('first',6,'03    PITCH WORDS'),('first',10,'04    RESAMPLE TO C')]):
         p.still(i,capture(src,n),title)
     p.block(0,'Type from scratch',
-            'Set K1 to 120 on Drums. HOME returns to Voice.\nPress EDIT. Type H E L L O on the keys. PLAY\nspeaks it. LFO opens the grid. Turn K2 to the\nlast row and K1 to ?. SEL inserts. LFO returns.\nChoose Mara with ALGO. Press SEQ. Adjust\nRate, Pitch, Formant and Air as it loops.')
+            'Set K1 to 120 on Drums. HOME then EDIT.\nType HELLO. PLAY speaks it. LFO opens the\ngrid. On the last row, use K1 to pick a mark.\nSEL inserts. PLAY previews. OCT− erases.\nCompare . , ! and ? on Deadpan. Keep HELLO?\nPress LFO. Turn ALGO to Mara and try PLAY.')
     p.block(1,'Build the pulse',
-            'REC prints to A. SEQ chops it. OCT− with ENV\nundoes the pattern. ALGO selects HELLO 2.\nSet K2 to −19. Tap 3, 7, 11 and 15. Press ENV,\nSEL, then EDIT for short hits. On Drums set\nK4 to Jack and K2 to House. HOME then ENV\nopens a new line while the beat runs.')
+            'REC prints to A. SEQ chops it. OCT− with ENV\nundoes the pattern. ALGO selects HELLO 2.\nSet K2 to −19. Tap 3, 7, 11 and 15. Press ENV,\nSEL, then EDIT. Turn PRESETS to Drums. Tap\nSEL at 0:34. Set K4 to Jack and K2 to House.\nHOME then ENV opens a new line.')
     p.block(2,'Sequence the words',
             'Type C A. Press SEL for CAN, YOU, HEAR and\nME. OCT− erases the space. Pick Rowan with\nALGO. REC prints to B. Press SEQ. Select HEAR\nwith ALGO. Tap 1. Set K2 to +7 and tap 4. Pick\nME, set K2 to −5 and tap 11. GLO opens Mix.\nK3 adds delay and K4 adds reverb.')
     p.block(3,'Record one bar',

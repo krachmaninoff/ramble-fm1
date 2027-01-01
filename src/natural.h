@@ -85,13 +85,13 @@ static void contour_targets(Speech *s,const Speaker *speaker,int stressed,int we
             t->end=local-.138f;
         }else if(kind==CONTINUE){
             t->body=.55f*t->body+.25f*t->start;
-            t->end=local+.048f;
+            t->end=local+.076f;
         }else if(kind==ASK&&!t->wh){
-            t->body=.42f*t->body+.20f*t->start+.017f;
-            t->end=local+.097f;
+            t->body=.42f*t->body+.20f*t->start+.055f;
+            t->end=local+.19f;
         }else{
-            t->body=.44f*t->body+.20f*t->start-.023f;
-            t->end=local-(kind==ASK?.068f:.098f);
+            t->body=.44f*t->body+.20f*t->start-(boundary=='.'?.075f:.023f);
+            t->end=local-(kind==ASK?.068f:boundary=='.'?.165f:.098f);
         }
     }
     /* A high model target and a strong accent can coincide. Compress just
@@ -132,7 +132,7 @@ static void natural_begin(Speech *s,int rate,const Speaker *speaker){
     for(unsigned j=at;j<p->count&&j<at+9;j++){
         int k=p->events[j].phone;
         if(k==' ')continue;
-        if(!natural_id[k]){boundary=k==','&&j+1==p->count?'.':k;break;}
+        if(!natural_id[k]){boundary=ending(p,j);break;}
         if(nucleus(k))break;
     }
     t->final=!t->right;
