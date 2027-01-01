@@ -10,16 +10,18 @@ Type a sentence. Let a second voice answer it over a beat. Record one word, free
 
 ## New in 1.3 · From a sentence to a beat
 
-[**Watch RAMBLE 1.3.0 · Wake the City**](docs/RAMBLE-1.3.0.mp4) · One minute on the native screen with RAMBLE’s own stereo output. Start with **WAKE THE CITY?** and turn the reply into a rhythm. Follow along on [page 2 of the cheat sheet](docs/RAMBLE-Cheat-Sheet.pdf#page=2).
+[**Watch RAMBLE 1.3.0 · Last Signal**](docs/RAMBLE-1.3.0.mp4) · Five lines in 90 seconds, starting from a blank project. The performance uses RAMBLE’s native screen and stereo output. Follow along on [page 2 of the cheat sheet](docs/RAMBLE-Cheat-Sheet.pdf#page=2).
 
 | Time | What to watch for |
 |:---|:---|
-| 0:00 | Use the letter grid and suggested words. Hear Mara ask the question, then change `?` to `!`. |
-| 0:06 | Print the answer to A, chop it into six hits and pitch individual syllables. |
-| 0:11 | Change the drums, write a bass part on C and send the cuts through a clocked delay. |
-| 0:20 | Write **INTO THE NIGHT.** with Rowan. Print it to B, then tap OCT+ for a sustained Aura layer. |
-| 0:32 | Drop the beat out. Play Halo chords over the drone and bring the words back. |
-| 0:42 | Bring the drums and bass back together. Move the chops through Grain and Stretch, then strip the groove back to the voice. |
+| 0:00 | Enter **CAN YOU HEAR ME?** with the grid and word suggestions. Compare Deadpan and Mara. |
+| 0:05 | Open PHRASES. Rowan reads **THE LAST STAR WENT OUT.** Try **WE TAUGHT THE DARK TO SING.** with Hush, then print Mara’s reading to A. |
+| 0:16 | Isolate **SING**, play the cut at three pitches and tap OCT+ to sustain it. Switch between Aura and Hollow. |
+| 0:27 | Let the plate ring. Play Halo chords on C against the held vowel. |
+| 0:34 | Print **GIVE IT A HEARTBEAT!** with Ellis on B. Chop it, pitch the two halves of **HEARTBEAT** and add clocked ping-pong delay. |
+| 0:48 | The first kick lands. Build the snare and hats, then bring in a live Reese bass part at 0:56. |
+| 1:04 | Return to the question over the drone. Warp the cuts through Stretch and Grain, then bring the beat back at 1:12. |
+| 1:23 | Let the signal fade. Rowan answers: **I CAN HEAR YOU.** |
 
 ### Make your own beat
 

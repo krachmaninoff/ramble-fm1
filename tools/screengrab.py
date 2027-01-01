@@ -9,9 +9,9 @@ from PIL import Image
 import package,typeface
 
 BUILD=Path('build')
-FRAMES=1800
-SHOTS=[4,30,45,65,80,115,157,191,223,248,281,361,415,453,509,580,
-       645,690,737,797,870,935,978,1050,1198,1269,1381,1413,1460,1510,1607,1700]
+FRAMES=2700
+SHOTS=[4,31,64,92,140,158,224,320,359,446,475,498,588,676,821,952,
+       1101,1127,1188,1262,1328,1417,1516,1596,1728,1945,1998,2048,2230,2440,2511,2612]
 
 def capture(folder):
     exe=folder/('screengrab.exe' if os.name=='nt' else 'screengrab')
@@ -37,11 +37,11 @@ def encode(folder):
     subprocess.run(['ffmpeg','-nostdin','-v','error','-f','rawvideo','-pix_fmt','rgb565le','-video_size','240x240',
         '-framerate','30','-i',folder/'display.rgb','-f','s16le','-ar','44100','-ac','2','-i',folder/'master.raw',
         '-vf','scale=960:960:flags=neighbor,setsar=1','-c:v','libx264','-preset','medium','-crf','13',
-        '-pix_fmt','yuv420p','-af','loudnorm=I=-16:LRA=11:TP=-1.5,aresample=48000,atrim=end_sample=2880000',
+        '-pix_fmt','yuv420p','-af',f'loudnorm=I=-16:LRA=11:TP=-1.5,aresample=48000,atrim=end_sample={FRAMES*1600}',
         '-ar','48000','-c:a','aac','-b:a','224k','-metadata',f'title={title}','-movflags','+faststart',movie],check=True)
     v,a=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',movie]))['streams']
     assert v['width']==v['height']==960 and int(v['nb_frames'])==FRAMES and v['r_frame_rate']=='30/1'
-    assert a['channels']==2 and abs(float(a['duration'])-60)<.03
+    assert a['channels']==2 and abs(float(a['duration'])-FRAMES/30)<.03
     movie.replace(BUILD/f'RAMBLE-{version}.mp4')
 
 if __name__=='__main__':

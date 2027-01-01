@@ -365,18 +365,18 @@ def controls():
 
 
 def cheat():
-    p=Sheet(2,'First beat','WAKE THE CITY   /   Follow the video from\nan empty project. SEL on the start screen\nloads the example instead.',
+    p=Sheet(2,'First beat','LAST SIGNAL   /   Follow the video from an\nempty project. Turn a single word into a\ndrone, then build a beat around it.',
             'Long prints and drones need RAMBLE 1.3 or later. Back up before switching.',total=3)
-    for i,(src,n,title) in enumerate([('first',1,'01    FINISH A WORD'),('first',5,'02    PRINT TO A'),('first',6,'03    CHOP THE LINE'),('first',9,'04    DRONE ON B')]):
+    for i,(src,n,title) in enumerate([('first',3,'01    HEAR THE LINE'),('first',9,'02    HOLD A WORD'),('first',6,'03    CHOP ON B'),('first',7,'04    ADD DRUMS')]):
         p.still(i,capture(src,n),title)
     p.block(0,'Write and speak',
-            'EDIT opens the line. Type W A K. Turn SELECT\nto WAKE and press SEL. Accept THE, then type\nC I and accept CITY. OCT− removes the space.\nLFO opens the grid. Pick ? with K1 and K2.\nSEL inserts. LFO returns. Turn ALGO left twice\nfor Mara. PLAY speaks. SEQ adds a pulse.')
-    p.block(1,'Print the answer',
-            'Change ? to ! and press REC. The line plays\nfrom the start and lands on the first free\ntrack. HOME cancels. A second REC finishes\nearly or confirms a replacement if prompted.\nOn CLIP turn ALGO to hear individual cuts\nwith SEL. Your original text is still editable.')
-    p.block(2,'Chop and pitch',
-            'On the fresh clip press SEQ. Six hits appear.\nALGO picks a cut. K2 sets pitch. Tap a white\nkey to place it. Hold OCT− and tap to erase.\nK3 changes the sound to Grain or Stretch.\nK4 adds space. PRESETS selects DRUMS.\nSELECT a lane. White keys toggle steps.')
-    p.block(3,'Build a second layer',
-            'HOME returns to Voice. ENV starts a new line.\nType INTO THE NIGHT. Press REC, then tap\nOCT+ on the new clip. SELECT moves through\nAura, Hollow and Static. ALGO changes slice.\nSEL stops or starts the drone. Tap OCT+ again\nto return to dry. OCT+ with REC bakes it.')
+            'Press EDIT. Type C A and turn SELECT to CAN.\nSEL accepts it. Add YOU, HEAR and ME. Erase\nthe final space with OCT−. LFO opens the grid.\nK1 and K2 choose ?. SEL inserts. LFO returns.\nPLAY speaks. Turn ALGO left twice for Mara.\nEDIT finishes. ARP opens the phrase bank.')
+    p.block(1,'Hold the last word',
+            'SELECT a blank slot. SEL opens it. Write WE\nTAUGHT THE DARK TO SING. Press REC to print\nthe line to A. Turn ALGO to SING. Play the cut\non the keys. Tap OCT+ to hold a drone. Turn\nSELECT for Aura, Hollow or Static. K2 changes\npitch and K4 adds space. HOME leaves it on.')
+    p.block(2,'Chop the reply',
+            'Press ENV. Type GIVE IT A HEARTBEAT! Turn\nALGO to Ellis. Press REC to print to B. Press\nSEQ for six hits. Turn ALGO to a syllable and\nK2 for pitch. Tap white keys to place it. Hold\nOCT− and tap to erase. K3 moves from Clip\nto Grain and Stretch. K4 adds space.')
+    p.block(3,'Bring in the drums',
+            'Set K1 to 120 BPM. Turn PRESETS to DRUMS.\nStart with kick steps 1, 7 and 11. Turn SELECT\nto snare and tap 5 and 13. Select hats and tap\n3, 7, 11 and 15. SEQ calls a fill. On C, turn\nSELECT past Stretch to the synth bank. Pick\nReese with ALGO and play the bass live.')
     p.table('On stage',[
         ('SONG','K1 part, K2 rows, K3 tempo, K4 repeats. ENV copies. OCT+ queues a row.'),
         ('OCT− + SEQ','Cycle EUCLID, ORBIT and GATE outside SONG. OCT+ with SEL enables.'),
