@@ -10,19 +10,23 @@ Type a sentence. Let a second voice answer it over a beat. Record one word, free
 
 ## New in 1.3 · From a sentence to a beat
 
-[**Watch RAMBLE 1.3.0 · A beat made of words**](docs/RAMBLE-1.3.0.mp4) · The FM-1 diagram pairs each hardware label with its current function. Follow the lights and the instruction below the panel. The screen and stereo mix come from RAMBLE. [Page 2 of the cheat sheet](docs/RAMBLE-Cheat-Sheet.pdf#page=2) has the settings and step numbers.
+[**Watch RAMBLE 1.3.0 · Dead Air**](docs/RAMBLE-1.3.0.mp4) · Type four radio messages, turn two of them into a house groove, and record a bar of the mix. Follow the lit controls and the instruction beneath the FM-1. The screen and stereo mix come from RAMBLE. [Page 2 of the cheat sheet](docs/RAMBLE-Cheat-Sheet.pdf#page=2) has the settings and step numbers.
 
 | Time | What to watch for |
 |:---|:---|
-| 0:00 | Compare Deadpan and Mara on **HELLO?**. Hear what Rate, Pitch, Formant and Air each do. |
-| 0:17 | Print the phrase to A. Isolate the last syllable and tap OCT+ to hold it as a pad. |
-| 0:27 | Write **CAN YOU HEAR ME** using suggestions. Release the pad on A, shape Rowan’s voice and print the question to B. |
-| 0:56 | Tap SEQ. Move **HEAR** to the downbeat, repeat it higher and answer with **ME**. |
+| 0:00 | Start with a blank line. Type **HELLO** on the two rows of keys and add **?** from the character grid. |
+| 0:10 | Loop the line over a pulse. Compare Rate, Pitch, Formant and Air on successive bars. |
+| 0:21 | Print to A, try SEQ Chop, then undo the pattern. Pitch the last syllable down 19 semitones for offbeat bass. |
+| 0:34 | Select the Jack kit and House pattern. Type **CAN YOU HEAR ME** using suggestions. |
+| 0:52 | Print Rowan’s voice to B and tap SEQ. Put **HEAR** on the downbeat, repeat it higher and answer with **ME**. |
 | 1:06 | GLO opens Mix. Add delay and plate to B. Select empty C, press REC on the downbeat and capture one bar at 120 BPM. |
-| 1:17 | Stop the originals and audition C. Stretch the two-second bar to 16 seconds while programming offbeat bass from A. |
-| 1:42 | Add the kick and House pattern. Mute B and play pieces of the resampled groove from C. |
-| 2:04 | Solo the stretched bar and bring the two original voices back into the break. |
+| 1:17 | Stop the originals and audition C. Restart the beat with HOME then OCT−. |
+| 1:25 | Lower A and tap OCT+ to hold the bass vowel over the groove. Tap again at 1:30 to release it. |
+| 1:34 | Mute B and play slices of the recorded mix from C. |
+| 1:43 | Type **NO SIGNAL FROM EARTH** and **WE ARE NOT ALONE** while the beat runs. Use the last key for spaces. |
+| 2:06 | Solo the bass for a whispered reply. Add a higher **ME** on step 15 before the beat returns. |
 | 2:18 | Clear solos. Play **ME**, **YOU** and **HEAR** against the new pattern, then answer with Rhodes chords. |
+| 2:40 | Stop the beat and play **WE ARE NOT ALONE** on its own. |
 
 ### Make your own beat
 

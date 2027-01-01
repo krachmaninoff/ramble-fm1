@@ -21,10 +21,10 @@ def frame(src,index):
 
 SHOTS=[
     ('Signature','relay',69,'Press any key to skip the silent opening.'),
-    ('Start','first',0,'To follow the lesson, type HELLO? on a blank line and press EDIT to finish.'),
+    ('Start','first',0,'Press EDIT to write a line. LFO opens the punctuation grid.'),
     ('Voice','band',80,'SEL previews one line. PLAY starts the song. While typing, PLAY previews.'),
-    ('Suggestions','relay',312,'Type at the cursor. Turn SELECT to browse. SEL accepts the highlighted word.'),
-    ('Characters','relay',366,'K1 picks a character. K2 moves a row. SEL inserts. LFO returns to suggestions.'),
+    ('Suggestions','first',1,'Type at the cursor. Turn SELECT to browse. SEL accepts the highlighted word.'),
+    ('Characters','first',2,'K1 picks a character. K2 moves a row. SEL inserts. LFO returns to suggestions.'),
     ('Phrases','demo',176,'ARP on VOICE opens the eight phrase slots.'),
     ('Song','demo',1020,'OCT+ queues the selected row for the next bar.'),
     ('Drums','band',44,'SEQ plays a one-shot fill during playback.'),

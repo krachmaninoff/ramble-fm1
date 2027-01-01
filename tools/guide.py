@@ -365,18 +365,18 @@ def controls():
 
 
 def cheat():
-    p=Sheet(2,'First beat','WORD GROOVE   /   Start at 120 BPM. Use A\nfor HELLO? and B for CAN YOU HEAR ME.\nLeave C free to record the mix.',
+    p=Sheet(2,'First beat','DEAD AIR   /   Start at 120 BPM. Use A for\nHELLO? and B for CAN YOU HEAR ME. Leave C\nfree to record the mix.',
             'Long prints and drones need RAMBLE 1.3 or later. Back up before switching.',total=3)
-    for i,(src,n,title) in enumerate([('first',3,'01    SHAPE A VOICE'),('first',9,'02    HOLD A VOWEL'),('first',6,'03    PITCH WORDS'),('first',10,'04    RESAMPLE TO C')]):
+    for i,(src,n,title) in enumerate([('first',2,'01    ADD A MARK'),('first',7,'02    HOUSE BEAT'),('first',6,'03    PITCH WORDS'),('first',10,'04    RESAMPLE TO C')]):
         p.still(i,capture(src,n),title)
-    p.block(0,'Hear each change',
-            'Set K1 to 120 on Drums. HOME returns to Voice.\nEDIT opens the text. Type HELLO? and finish\nwith EDIT. Turn ALGO left twice for Mara. Tap\nSEL after each turn. K1 sets pace, K2 pitch.\nLower K3 for a darker vowel. Raise K4 for\nmore breath. REC prints the line to A.')
-    p.block(1,'Write an answer',
-            'On A turn ALGO to HELLO 2 and tap OCT+ for\na pad. HOME then ENV opens a new line. Type\nC A and use SEL for CAN, YOU, HEAR and ME.\nOCT− removes the final space. Choose Rowan.\nEDIT finishes. Turn PRESETS to A and tap OCT+\nto release. HOME returns to the new phrase.')
+    p.block(0,'Type from scratch',
+            'Set K1 to 120 on Drums. HOME returns to Voice.\nPress EDIT. Type H E L L O on the keys. PLAY\nspeaks it. LFO opens the grid. Turn K2 to the\nlast row and K1 to ?. SEL inserts. LFO returns.\nChoose Mara with ALGO. Press SEQ. Adjust\nRate, Pitch, Formant and Air as it loops.')
+    p.block(1,'Build the pulse',
+            'REC prints to A. SEQ chops it. OCT− with ENV\nundoes the pattern. ALGO selects HELLO 2.\nSet K2 to −19. Tap 3, 7, 11 and 15. Press ENV,\nSEL, then EDIT for short hits. On Drums set\nK4 to Jack and K2 to House. HOME then ENV\nopens a new line while the beat runs.')
     p.block(2,'Sequence the words',
-            'Set Rate to 51 and Formant to 76. REC prints\nto B. Press SEQ to chop it. Turn ALGO to HEAR.\nTap step 1. Set K2 to +7 and tap step 4. Turn\nALGO to ME, set K2 to −5 and tap step 11.\nGLO opens Mix. K1 adjusts the level. Add\ndelay with K3 and plate with K4.')
+            'Type C A. Press SEL for CAN, YOU, HEAR and\nME. OCT− erases the space. Pick Rowan with\nALGO. REC prints to B. Press SEQ. Select HEAR\nwith ALGO. Tap 1. Set K2 to +7 and tap 4. Pick\nME, set K2 to −5 and tap 11. GLO opens Mix.\nK3 adds delay and K4 adds reverb.')
     p.block(3,'Record one bar',
-            'In Mix, turn PRESETS to empty C. Press REC\non the downbeat. Check MIX + FX and TO C.\nAt 120 BPM, two seconds hold one bar. PLAY\nstops the pattern. SEL plays the new clip.\nTurn SELECT to Stretch and tap SEL for 8×.\nTracks A and B keep their original takes.')
+            'In Mix, turn PRESETS to empty C. Press REC\non the downbeat. Check MIX + FX and TO C.\nAt 120 BPM, two seconds hold one bar. PLAY\nstops the pattern. SEL plays the new clip.\nHOME then OCT− restarts the beat. On A, tap\nOCT+ to hold a vowel. Tap again to release.')
     p.table('On stage',[
         ('SONG','K1 part, K2 rows, K3 tempo, K4 repeats. ENV copies. OCT+ queues a row.'),
         ('OCT− + SEQ','Cycle EUCLID, ORBIT and GATE outside SONG. OCT+ with SEL enables.'),
@@ -390,7 +390,7 @@ def cheat():
 def screen_map():
     p=Sheet(3,'Screen map','From stopped Voice, HOME opens New Song.\nReview with SEL. Turn SELECT to Apply and\npress SEL. SAVE writes the project separately.',
             'OCT+ with ARP: local sources. OCT+ with SAVE: working project. HOME cancels.',total=3)
-    shots=[('tour',1004,'PREVIEW','SEL speaks one line.'),('relay',312,'SUGGESTIONS','SEL accepts a word.'),
+    shots=[('tour',1004,'PREVIEW','SEL speaks one line.'),('first',1,'SUGGESTIONS','SEL accepts a word.'),
            ('demo',176,'PHRASES','PLAY loops this line.'),('demo',1020,'SONG','OCT+ queues a row.'),
            ('first',4,'PRINT LINE','REC ends early.'),('first',5,'CLIP','ALGO picks a slice.'),
            ('relay',734,'GRAIN','SEL freezes the scan.'),('relay',860,'STRETCH','K3 tunes the pad.'),

@@ -10,8 +10,9 @@
 #endif
 #include "core.h"
 
-enum { START=56*30, PRINT_MIX=74*30, RESTART=98*30, KICK=102*30, END=164*30 };
+enum { START=10*30, PRINT_MIX=74*30, RESTART=82*30, DROP=138*30, END=164*30 };
 static const char first[]="HELLO?",second_line[]="CAN YOU HEAR ME";
+static const char uplink[]="NO SIGNAL FROM EARTH",reply[]="WE ARE NOT ALONE";
 enum { FX_KEY,SEL_KEY,ENV_KEY,LFO_KEY,EDIT_KEY,GLO_KEY,HOME_KEY,SAVE_KEY,
        ARP_KEY,SEQ_KEY,PLAY_KEY,REC_KEY,DOWN_KEY,UP_KEY };
 enum { SELECT_DIAL,PRESETS_DIAL,ALGO_DIAL,DIAL1 };
@@ -37,7 +38,7 @@ static void check_cut(int i,const char *word,int syllable){
     assert(s.name&&!strcmp(s.name,word)&&s.syllable==syllable);
 }
 static void letter(char c){
-    int k=c-'A';assert(k>=0&&k<26&&ui.edit&&!ui.grid);
+    int k=c==' '?26:c-'A';assert(k>=0&&k<27&&ui.edit&&!ui.grid);
     panel[1]|=1<<k;action(TYPE,c);
 }
 static void accept_word(const char *w){
@@ -58,48 +59,65 @@ static int sweep(int frame,int start,int length,int amount){
     int b=n*n*(3*length-2*n),denom=length*length*length;
     return b*amount/denom-a*amount/denom;
 }
-static void voice_lesson(int f){
-    /* Each change is heard before the next one. Return the formant and
-       breath toward neutral for a cleaner note in the sampled layer. */
-    switch(f){
-    case 14:case 103:case 187:case 273:case 363:case 450:sel();break;
-    case 62:case 73:algo(-1);break;
-    case 512:print_line(0);break;
-    case 574:case 585:case 596:algo(1);break;
-    case 633:check_cut(0,"HELLO",2);sel();break;
-    case 687:tap(UP_KEY,DRONE_VIEW,1);assert(atmosphere(0)==1);break;
-    case 748:key(7);break;
-    case 778:key(0);break;
-    case 810:home();break;
-    case 863:tap(ENV_KEY,NEW_LINE,1);break;
-    case 915:letter('C');break;
-    case 928:letter('A');break;
-    case 960:accept_word("CAN");break;
-    case 991:accept_word("YOU");break;
-    case 1022:accept_word("HEAR");break;
-    case 1052:accept_word("ME");break;
-    case 1082:tap(DOWN_KEY,ERASE,1);assert(!strcmp(project.bank[1].text,second_line));break;
-    case 1123:case 1134:case 1145:algo(-1);break;
-    case 1175:assert(project.bank[1].profile==ROWAN);play();break;
-    case 1228:edit();break;
-    case 1263:case 1273:track(1);break;
-    case 1302:tap(UP_KEY,DRONE_VIEW,1);assert(!atmosphere(0)&&!heads[0].running);break;
-    case 1338:home();break;
-    case 1397:case 1509:sel();break;
-    case 1591:print_line(1);break;
+/* Individual key contacts, including the rightmost space key. */
+static void enter(int f,int start,const char *s){
+    static const int pause[]={9,7,10,8,11,8,9,7};
+    for(int j=0;s[j];j++){
+        if(f==start){letter(s[j]);return;}
+        start+=pause[j%8]+(s[j]==' '?4:0);
     }
-    knob(1,sweep(f,139,38,-35));
-    knob(2,sweep(f,229,32,14)+sweep(f,385,29,-17));
-    knob(3,sweep(f,309,35,-25)+sweep(f,475,29,25));
-    knob(4,sweep(f,416,30,48)+sweep(f,654,27,-26));
-    knob(1,sweep(f,1352,37,-25));
-    knob(3,sweep(f,1453,39,12));
+}
+static void voice_lesson(int f){
+    enter(f,39,"HELLO");
+    switch(f){
+    case 12:assert(!project.bank[0].n&&empty_drums());edit();break;
+    case 81:assert(!strcmp(project.bank[0].text,"HELLO"));play();break;
+    case 95:case 207:tap(LFO_KEY,GRID,1);break;
+    case 119:case 130:case 141:knob(2,1);break;
+    case 157:case 169:knob(1,1);break;
+    case 188:sel();assert(!strcmp(project.bank[0].text,first));break;
+    case 225:play();break;
+    case 263:case 275:algo(-1);break;
+    case START:assert(ui.edit&&project.bank[0].profile==MARA);tap(SEQ_KEY,LINE_BEAT,1);break;
+    case 625:print_line(0);break;
+    case 678:assert(can_chop());tap(SEQ_KEY,CHOP,1);break;
+    case 776:tap(ENV_KEY,UNDO,1);panel[0]|=1<<DOWN_KEY;assert(!project.part[0].enabled);break;
+    case 809:algo(1);check_cut(0,"HELLO",2);break;
+    case 878:assert(ui.note==-19);step(3);break;
+    case 896:step(7);break;
+    case 914:step(11);break;
+    case 933:step(15);break;
+    case 964:tap(ENV_KEY,ENV,1);break;
+    case 987:sel();break;
+    case 1010:edit();break;
+    case 1031:track(-1);assert(ui.track==1);break;
+    case 1050:case 1060:case 1070:knob(4,1);break;
+    case 1093:case 1103:case 1113:knob(2,1);break;
+    case 1153:home();break;
+    case 1193:tap(ENV_KEY,NEW_LINE,1);break;
+    case 1231:letter('C');break;
+    case 1246:letter('A');break;
+    case 1277:accept_word("CAN");break;
+    case 1306:accept_word("YOU");break;
+    case 1335:accept_word("HEAR");break;
+    case 1364:accept_word("ME");break;
+    case 1390:tap(DOWN_KEY,ERASE,1);assert(!strcmp(project.bank[1].text,second_line));break;
+    case 1411:case 1421:case 1431:algo(-1);break;
+    case 1452:assert(project.bank[1].profile==ROWAN);play();break;
+    case 1575:print_line(1);break;
+    }
+    knob(1,sweep(f,315,38,-35));
+    knob(2,sweep(f,380,34,14)+sweep(f,555,32,-17));
+    knob(3,sweep(f,441,30,-25)+sweep(f,590,28,25));
+    knob(4,sweep(f,502,31,42));
+    knob(2,sweep(f,831,39,-19));
+    knob(1,sweep(f,1490,38,-25));knob(3,sweep(f,1533,30,12));
 }
 static void words(int f){
-    /* B starts alone. Repeat HEAR at two pitches and let ME answer it.
+    /* Repeat HEAR at two pitches and let ME answer it.
        At 120 BPM one full bar fits the mix recorder exactly. */
     switch(f){
-    case START:assert(can_chop()&&ui.track==3);tap(SEQ_KEY,CHOP,1);break;
+    case 1650:assert(can_chop()&&ui.track==3);tap(SEQ_KEY,CHOP,1);break;
     case 1736:case 1752:algo(1);break;
     case 1790:check_cut(1,"HEAR",0);step(1);break;
     case 1870:step(4);break;
@@ -117,90 +135,76 @@ static void words(int f){
     }
     case 2309:play();assert(!audio.run);break;
     case 2340:sel();assert(heads[2].running&&!heads[0].running&&!heads[1].running);break;
-    /* A two-second resample at 8x covers the sixteen seconds it takes
-       to program A. The stretched loop ends as the live pattern enters. */
-    case 2415:case 2429:select_item(1);break;
-    case 2460:assert(project.patch[2].mode==STRETCH);sel();break;
+    case 2415:home();break;
+    case RESTART:tap(DOWN_KEY,BEAT_RECALL,1);assert(audio.run);break;
     }
     knob(2,sweep(f,1820,32,7)+sweep(f,1910,30,-12));
     knob(1,sweep(f,2006,31,-31));knob(3,sweep(f,2040,33,33));knob(4,sweep(f,2088,42,41));
 }
-static void low_end(int f){
+static void live_set(int f){
     switch(f){
-    case 2518:case 2531:track(-1);break;
-    case 2578:assert(ui.track==2);check_cut(0,"HELLO",2);tap(ENV_KEY,ENV,1);break;
-    case 2614:sel();break;
-    case 2652:edit();break;
-    case 2683:select_item(1);break;
-    case 2722:steps();break;
-    case 2755:knob(3,-1);break;
-    case 2837:assert(ui.note==-19);step(3);break;
-    case 2861:step(7);break;
-    case 2886:step(11);break;
-    case 2912:step(15);break;
-    case RESTART:assert(project.bpm==120&&empty_drums());play();break;
-    case 2987:track(-1);break;
-    case 3024:case 3032:case 3040:knob(4,1);break;
-    case 3056:step(1);break;
-    case 3071:step(5);break;
-    case 3086:step(9);break;
-    case 3101:step(13);break;
-    case 3140:case 3149:case 3158:knob(2,1);break;
-    case 3198:tap(SEQ_KEY,FILL,1);break;
+    case 2493:case 2508:track(1);break;
+    case 2550:assert(ui.track==2&&project.part[1].enabled);tap(UP_KEY,DRONE_VIEW,1);break;
+    case 2610:key(7);break;
+    case 2655:key(5);break;
+    case 2700:tap(UP_KEY,DRONE_VIEW,1);assert(!atmosphere(0));break;
+    case 2745:track(1);break;
+    case 2780:steps();break;
+    case 2820:sel();assert(!project.part[1].enabled);break;
+    case 2860:track(1);assert(ui.track==4);break;
+    case 2900:case 2910:algo(1);break;
+    case 3000:case 3010:algo(1);break;
     }
-    /* The editor retained -5 from ME. Move another 14 semitones. */
-    knob(2,sweep(f,2780,44,-14));
+    knob(4,sweep(f,2512,30,-32)+sweep(f,2704,34,32));
 }
 static void reprise(int f){
+    /* Two new transmissions written on the panel over the running bass.
+       Leave the clock up: dry previews never go through the mixer solo. */
+    enter(f,3163,uplink);enter(f,3490,reply);
     switch(f){
-    /* Switch off the automatic question, play back its resampled
-       fragments as a call and response, then pull the rhythm away. */
-    case 3247:case 3261:track(1);break;
-    case 3292:steps();break;
-    case 3335:sel();assert(!project.part[1].enabled);break;
-    case 3360:track(1);break;
-    case 3382:case 3390:select_item(-1);break;
-    case 3412:case 3421:algo(1);break;
-    case 3496:case 3505:algo(1);break;
-    case 3564:case 3571:case 3578:case 3585:algo(-1);break;
-    case 3601:case 3610:select_item(1);break;
-    case 3623:assert(!project.detail[2].slice&&project.patch[2].mode==STRETCH);sel();break;
-    case 3660:mixer();break;
-    case 3720:tap(SEL_KEY,SOLO,1);panel[0]|=1<<UP_KEY;break;
-    case 3750:home();break;
-    case 3791:select_item(-1);break;
-    case 3823:sel();break;
-    case 3865:select_item(1);break;
-    case 3895:sel();break;
-    case 3954:mixer();break;
-    case 3980:track(-1);break;
-    case 3995:track(-1);break;
+    case 3093:home();break;
+    case 3136:tap(ENV_KEY,NEW_LINE,1);assert(ui.focus==2);break;
+    case 3375:assert(!strcmp(project.bank[2].text,uplink));play();break;
+    case 3458:tap(ENV_KEY,NEW_LINE,1);assert(ui.focus==3);break;
+    case 3660:case 3671:case 3682:algo(1);break;
+    case 3706:assert(!strcmp(project.bank[3].text,reply));edit();break;
+    case 3735:mixer();break;
+    case 3750:case 3761:track(1);break;
+    case 3780:assert(ui.track==2);tap(SEL_KEY,SOLO,1);panel[0]|=1<<UP_KEY;break;
+    case 3807:home();break;
+    case 3830:assert(project.bank[3].profile==HUSH);sel();break;
+    case 3891:select_item(-1);break;
+    case 3914:sel();break;
+    case 3974:mixer();break;
+    case 3989:case 4001:track(-1);break;
     case 4026:mixer();break;
     case 4054:steps();break;
     /* Write one high accent behind the solo. This also re-arms B. */
     case 4091:check_cut(1,"ME",0);step(15);assert(project.part[1].enabled);break;
     case 4110:mixer();break;
-    case 4140:tap(SEL_KEY,SOLO,-1);panel[0]|=1<<DOWN_KEY;break;
+    case DROP:tap(SEL_KEY,SOLO,-1);panel[0]|=1<<DOWN_KEY;break;
     case 4185:mixer();break;
     case 4228:case 4236:algo(-1);break;
     case 4304:algo(1);break;
     case 4389:algo(1);break;
     case 4432:track(1);break;
-    case 4459:select_item(1);assert(project.patch[2].mode==SUB);break;
+    case 4445:case 4453:case 4461:select_item(1);break;
     case 4530:action(DETAIL,1);break;
     case 4542:knob(3,1);break;
-    case 4556:action(DETAIL,0);assert(tone_dial(2,0,0)==RHODES&&tone_dial(2,0,2)==1);break;
+    case 4556:action(DETAIL,0);assert(project.patch[2].mode==SUB&&tone_dial(2,0,0)==RHODES&&tone_dial(2,0,2)==1);break;
     case 4790:home();break;
     case 4800:play();break;
+    case 4816:select_item(1);break;
     case 4837:sel();break;
     }
     if(ui.detail)panel[0]|=1<<DOWN_KEY;
-    knob(2,sweep(f,4060,25,26));
+    knob(1,sweep(f,3346,25,-20)+sweep(f,3650,41,-24));
+    knob(2,sweep(f,4060,25,12));
     turn(ALGO_DIAL,VOICE,sweep(f,4482,34,-5));
     /* A sparse triplet pickup, pitched responses and a denser second drop. */
     static const struct {int frame,pitch;} riff[]={
-        {3428,0},{3443,7},{3450,0},{3465,12},{3488,7},
-        {3510,-5},{3525,0},{3540,7},{3548,0},{3555,-5},
+        {2940,0},{2955,7},{2963,0},{2978,12},{2993,7},
+        {3015,-5},{3030,0},{3045,7},{3053,0},{3060,-5},{3075,0},
         {4200,0},{4215,-12},{4245,0},{4268,7},{4283,0},{4313,0},{4328,7},
         {4343,0},{4350,-5},{4365,7},{4403,0},{4418,12},{4425,0},
         /* Answer the rising vocal fragments with syncopated minor stabs. */
@@ -212,7 +216,7 @@ static void reprise(int f){
 }
 static void perform(int f){
     memset(panel,0,sizeof panel);
-    voice_lesson(f);words(f);low_end(f);reprise(f);
+    voice_lesson(f);words(f);live_set(f);reprise(f);
 }
 static void describe(void){
     int i=ui.track-2;
@@ -220,7 +224,7 @@ static void describe(void){
     panel[9]=rhythm?2:ui.edit&&!ui.grid?1:0;
     if(rhythm)for(int j=0;j<16;j++)if(lane_step(ui.track,0,ui.lane,j))panel[10]|=1<<j;
     panel[11]=rhythm?lane_position(ui.track):-1;
-    panel[12]=audio.run|(audio.record>=0?2:0);
+    panel[12]=audio.run|(audio.record>=0?2:0)|(audio.audition==ui.focus+1?4:0);
     panel[13]=ui.track;
     panel[14]=audio.record>=0?1:ui.bus?2:ui.pattern==ENV?3:ui.grid?4:ui.edit?5:
         ui.steps?6:ui.track==1?7:i<0?8:atmosphere(i)?9:project.patch[i].mode==GRAIN?10:
@@ -232,7 +236,7 @@ static void describe(void){
     if(audio.record<0)for(int j=0;j<SLOTS;j++)if(!takes[slots[j]].n){panel[21]=j;break;}
 }
 int main(int argc,char **argv){
-    static const int shots[]={4,955,1019,195,1605,1650,1952,3177,3444,740,2248,3905};
+    static const int shots[]={4,1254,192,365,1591,1638,1952,1150,2965,2620,2248,3842};
     FILE *stills=NULL;unsigned shot=0;
     if(argc>1){
         assert(argc==2&&!strcmp(argv[1],"--stills"));
@@ -242,17 +246,18 @@ int main(int argc,char **argv){
     assert(_setmode(_fileno(stdout),_O_BINARY)!=-1);
 #endif
     empty_project();track(1);knob(1,20);home();
-    edit();for(const char *s=first;*s;s++)action(TYPE,*s);edit();
     float peak=0;unsigned sounded=0,drone_frames=0;
     for(int f=0;f<END;f++){
         perform(f);
-        if(atmosphere(0))drone_frames++;
+        if(atmosphere(0)){
+            assert(audio.run&&project.part[1].enabled&&!empty_drums());drone_frames++;
+        }
         if(f>=RESTART&&f<4800)assert(audio.run&&audio.frames==(unsigned)(2309-START+f-RESTART)*1470);
         int16_t block[1470*2];
         for(int pos=0;pos<1470;){
             int n=1470-pos;if(n>FRAMES)n=FRAMES;
             float *s=render(n);
-            if(f<KICK)assert(!audio.kick&&!audio.snare&&!audio.hat&&!meters[1]);
+            if(f<START)assert(!audio.kick&&!audio.snare&&!audio.hat&&!meters[1]);
             for(int j=0;j<n;j++){
                 float l=s[j],r=second[j];assert(l<1&&l>-1&&r<1&&r>-1);
                 float a=l<0?-l:l,b=r<0?-r:r;if(a>peak)peak=a;if(b>peak)peak=b;
@@ -273,7 +278,8 @@ int main(int argc,char **argv){
         }
     }
     assert(!strcmp(project.bank[0].text,first)&&!strcmp(project.bank[1].text,second_line));
-    assert(drone_frames<END/6&&!audio.run&&!preview_line()&&sounded>RATE*90&&peak>.1f);
+    assert(!strcmp(project.bank[2].text,uplink)&&!strcmp(project.bank[3].text,reply));
+    assert(drone_frames==150&&!audio.run&&!preview_line()&&sounded>RATE*90&&peak>.1f);
     if(stills)assert(shot==sizeof shots/sizeof *shots&&!fclose(stills));
     fprintf(stderr,"%ds, %u drone frames, peak %.3f, %u active samples\n",END/30,drone_frames,peak,sounded);
 }

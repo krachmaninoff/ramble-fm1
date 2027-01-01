@@ -20,29 +20,36 @@ LCD=(575,70)
 # Captions explain the gesture. The smaller labels on the schematic come
 # from live engine state, so they follow the actual transitions and values.
 CUES=[
-    (0,'SEL','Speak the selected line once.'),
-    (46,'ALGO / SEL','Choose a voice. Preview the same words again.'),
-    (124,'K1 / SEL','Lower Rate to give each syllable more time.'),
-    (213,'K2 / SEL','Raise Pitch to lift the voice into a higher register.'),
-    (296,'K3 / SEL','Lower Formant for a darker vowel at the same pitch.'),
-    (378,'K2 / K4 / SEL','Bring Pitch down and add Air for a breathier voice.'),
-    (468,'K3 / REC','Restore the vowel shape. Print the whole line to A.'),
-    (556,'ALGO','Turn through the word and its separate syllables.'),
-    (615,'SEL / K4','Hear the selected cut and set its playback level.'),
-    (682,'OCT+','Hold the vowel as a pad with one tap.'),
-    (734,'KEYS','Play the pad at different pitches.'),
-    (797,'HOME','Return to Voice while the pad sustains.'),
-    (845,'ENV','Open a blank phrase slot.'),
-    (900,'KEYS','Type the first letters of a word.'),
-    (947,'SEL','Accept a suggestion. The next word is predicted.'),
-    (1065,'OCT−','Delete the space after the last word.'),
-    (1110,'ALGO / PLAY','Choose a lower voice. PLAY previews the draft.'),
-    (1218,'EDIT / PRESETS','Finish the line, then select track A.'),
-    (1291,'OCT+ / HOME','Release the drone and return to the text.'),
-    (1349,'K1 / SEL','Slow down the question and listen to its rhythm.'),
-    (1436,'K3 / SEL','Raise Formant for brighter, more distinct vowels.'),
-    (1554,'REC','Print the second line. The next free track is B.'),
-    (1654,'SEQ','Chop the recording into a playable word pattern.'),
+    (0,'EDIT','Open an empty line.'),
+    (32,'KEYS','Type H E L L O using the two rows of keys.'),
+    (78,'PLAY / LFO','Preview the word and open the punctuation grid.'),
+    (115,'K2 / K1','Choose a row, then turn to the question mark.'),
+    (177,'SEL / LFO','Insert the character and return to the text.'),
+    (219,'PLAY','Hear the draft on its own.'),
+    (253,'ALGO / SEQ','Choose a voice and loop the line over a beat.'),
+    (314,'K1','Lower Rate to give each syllable more time.'),
+    (373,'K2','Raise Pitch to lift the register of the voice.'),
+    (436,'K3','Lower Formant for a darker vowel at the same pitch.'),
+    (492,'K4','Add Air for a breathier attack.'),
+    (550,'K2 / K3','Bring Pitch down and restore the vowel shape.'),
+    (620,'REC','Print the complete phrase to A while the drums play.'),
+    (670,'SEQ','Chop the syllables into a pattern.'),
+    (754,'OCT− & ENV','Undo the pattern and keep the recording.'),
+    (796,'ALGO','Choose the last syllable of HELLO.'),
+    (827,'K2','Lower the next notes by 19 semitones for bass.'),
+    (873,'WHITE KEYS','Play the vowel on steps 3, 7, 11 and 15.'),
+    (951,'ENV / SEL','Enable the envelope to shorten the bass notes.'),
+    (1002,'EDIT / PRESETS','Return to the track and select Drums.'),
+    (1046,'K4','Choose the drum kit.'),
+    (1086,'K2','Load the House pattern on the three lanes.'),
+    (1141,'HOME / ENV','Return to Voice and open a second line.'),
+    (1220,'KEYS','Type the first letters of a word.'),
+    (1262,'SEL','Accept a suggestion. The next word is predicted.'),
+    (1380,'OCT−','Delete the space after the last word.'),
+    (1406,'ALGO / PLAY','Choose a lower voice and preview the draft.'),
+    (1485,'K1 / K3','Slow the words and brighten the vowels.'),
+    (1568,'REC','Print the second line. The next free track is B.'),
+    (1638,'SEQ','Chop the recording into a playable word pattern.'),
     (1721,'ALGO','Choose the word to put on a step.'),
     (1775,'WHITE KEYS','Tap step 1 to put HEAR on the downbeat.'),
     (1812,'K2 / WHITE KEYS','Raise the next hit seven semitones. Repeat HEAR.'),
@@ -54,31 +61,27 @@ CUES=[
     (2200,'REC','Resample the mix and its effects to C. Watch the timer.'),
     (2282,'PLAY','Stop the original pattern. The new clip is on C.'),
     (2330,'SEL','Audition the resampled bar by itself.'),
-    (2396,'SELECT / SEL','Choose Stretch. Play the resampled bar eight times slower.'),
-    (2502,'PRESETS','Return to the vowel on track A.'),
-    (2560,'ENV / SEL','Enable the note envelope for short bass hits.'),
-    (2642,'EDIT / SELECT','Go back and select Grain to access a blank step lane.'),
-    (2710,'SEQ / K3','Open Steps and turn Warp back to Clip.'),
-    (2773,'K2','Lower the next notes by 19 semitones for bass.'),
-    (2827,'WHITE KEYS','Place bass hits on 3, 7, 11 and 15.'),
-    (2927,'PLAY','Start the word and bass patterns together.'),
-    (2972,'PRESETS / K4','Select Drums and choose a kit.'),
-    (3051,'WHITE KEYS','Place a kick on each quarter note.'),
-    (3129,'K2','Load a house pattern across all three drum lanes.'),
-    (3187,'SEQ','Queue a one-shot drum fill.'),
-    (3232,'PRESETS / SEQ','Return to B and open the word pattern.'),
-    (3317,'SEL / PRESETS','Mute the written part and switch to the resample on C.'),
-    (3378,'SELECT / ALGO','Switch back to Clip and select a slice of the mix.'),
-    (3426,'KEYS','Pitch the resampled words between the kicks.'),
-    (3488,'ALGO / KEYS','Move to a different cut and answer on the keys.'),
-    (3560,'ALGO','Turn back to the full two-second recording.'),
-    (3596,'SELECT / SEL','Play the full bar through Stretch again.'),
-    (3649,'GLO','Open the mixer on the resampled track.'),
-    (3705,'OCT+ & SEL','Solo C to drop out the bass and drums.'),
-    (3748,'HOME / SELECT','Return to Voice and choose a line.'),
-    (3812,'SEL','Speak over the break without restarting the clock.'),
-    (3853,'SELECT / SEL','Answer with another phrase.'),
-    (3942,'GLO / PRESETS','Open the mixer and select B.'),
+    (2403,'HOME / OCT−','Return to Voice and restart the beat.'),
+    (2482,'PRESETS / K4','Select A and lower its level.'),
+    (2544,'OCT+','Turn the bass vowel into a pad over the groove.'),
+    (2595,'KEYS','Change the pitch of the held vowel.'),
+    (2682,'OCT+ / K4','Release the pad and bring the bass back.'),
+    (2741,'PRESETS / SEQ','Return to B and open the word pattern.'),
+    (2810,'SEL / PRESETS','Mute the written part and switch to the resample on C.'),
+    (2884,'ALGO','Choose a slice of the recorded mix.'),
+    (2927,'KEYS','Pitch the resampled words between the kicks.'),
+    (2997,'ALGO / KEYS','Choose a new slice and answer on the keys.'),
+    (3081,'HOME / ENV','Open a new line without interrupting the groove.'),
+    (3150,'KEYS','Type the transmission. The last key inserts a space.'),
+    (3340,'K1 / PLAY','Slow the delivery and preview the message.'),
+    (3443,'ENV','Keep the first message and start a reply.'),
+    (3482,'KEYS','Type a second message while the clock runs.'),
+    (3644,'ALGO / K1','Choose Hush and slow the whisper down.'),
+    (3700,'EDIT / GLO','Finish the phrase and open the mixer.'),
+    (3746,'PRESETS / OCT+ & SEL','Solo the bass on A for the radio break.'),
+    (3800,'HOME / SEL','Speak the reply over the break.'),
+    (3882,'SELECT / SEL','Recall the previous transmission.'),
+    (3962,'GLO / PRESETS','Open the mixer and select B.'),
     (4003,'GLO / SEQ','Close the mixer and open the word pattern.'),
     (4059,'K2 / WHITE KEYS','Pitch ME up and write a new accent on step 15.'),
     (4100,'GLO','Return to the mixer for the drop.'),
@@ -92,7 +95,7 @@ CUES=[
     (4524,'OCT− & K3','Hold OCT− and select minor chords.'),
     (4560,'KEYS','Answer the words with syncopated chords.'),
     (4788,'HOME / PLAY','Return to Voice and stop the arrangement.'),
-    (4830,'SEL','Hear the original question on its own.'),
+    (4810,'SELECT / SEL','Choose the final message and play it alone.'),
 ]
 
 @lru_cache(None)
@@ -104,8 +107,10 @@ def text(d,x,y,s,size=24,color=ICE,mono=True):
     d.text((x,y),s,font=font(size,mono),anchor='mm',fill=color)
 
 @lru_cache(1024)
-def roles(track,page,preview,chop,flags,mix,beat,fill,dst,running):
+def roles(track,page,preview,chop,flags,mix,beat,fill,dst,transport):
     """The active functions of the physical legends in this performance."""
+    running=transport&1
+    line_beat='Stop' if transport&4 else 'Queue' if running else 'Beat'
     playing,enabled,frozen,env=(bool(flags&(1<<i)) for i in range(4))
     target='ABC'[dst] if dst>=0 else ''
     d=['Line','Track','Voice','Rate','Pitch','Formant','Air','Volume']
@@ -122,9 +127,12 @@ def roles(track,page,preview,chop,flags,mix,beat,fill,dst,running):
         d=['','Track','','Attack','Length','Release','Enable','Volume']
         b[1:6]=['Disable' if env else 'Enable','Back','Morph','Back','Mixer']
         b[6]='Voice';b[8:10]=['Arp','Steps'];b[11:]=['Capture','Detail','Activate']
+    elif page==4:
+        d=['Glyph','Cursor','Voice','Letter','Row','','','Volume']
+        b[1]='Insert';b[3:7]=['Text','Done','Mixer','Voice'];b[8:11]=['Add bar',line_beat,'Stop' if preview else 'Speak'];b[12]='Erase'
     elif page==5:
         d[:2]=['Word','Cursor'];b[1]='Insert';b[3:7]=['Grid','Done','Mixer','Voice']
-        b[8:11]=['Add bar','Beat','Stop' if preview else 'Speak'];b[12]='Erase'
+        b[8:11]=['Add bar',line_beat,'Stop' if preview else 'Speak'];b[12]='Erase'
     elif page==6:
         d=['Pitch','Track','Slice','Tempo','Pitch','Warp','Space','Volume']
         b[1:5]=['Mute' if enabled else 'Enable','Envelope','Morph','New line'];b[6]='Voice'
@@ -229,7 +237,7 @@ class Diagram:
             assert face.getlength(caption)<1800,caption
             d.text((960,994),caption,font=face,anchor='mm',fill='white')
         im=self.base.copy();buttons,keys=ev[:2];mode,mask,step,transport=ev[9:13]
-        knobs,actions=roles(*ev[13:],transport&1)
+        knobs,actions=roles(*ev[13:],transport)
         def light(i,active):
             if active:self.until[i]=f+9
             return 3 if f<self.until[i] else 2 if f<self.until[i]+5 else 0
@@ -250,6 +258,7 @@ class Diagram:
                 self.pressed[i]=(self.prior or actions)[i]
                 if buttons&(1<<1) and buttons&(1<<13):self.pressed[i]='Solo'
                 if buttons&(1<<1) and buttons&(1<<12):self.pressed[i]='Clear solo'
+                if buttons&(1<<2) and buttons&(1<<12):self.pressed[i]='Undo'
             if not level:level=int(k in focus or (k=='PLAY' and transport&1) or (k=='REC' and transport&2))
             put(button_rect(i),k,level,CORAL if k=='REC' else CYAN,13,self.pressed[i] if level==3 else actions[i])
         self.prior=actions
