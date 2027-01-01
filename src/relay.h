@@ -6,7 +6,7 @@ static void read_print(const Take *t){
     int scale=(34<<14)/high(16,t->peak),n=t->n;
     for(int x=0;x<WAVE_W;x++){
         int a=x*n/WAVE_W,b=high(a+1,(x+1)*n/WAVE_W),up=0,down=0;
-        for(int j=a;j<b;j++){int v=t->pcm[j];up=high(up,v);down=high(down,-v);}
+        for(int j=a;j<b;j++){int v=take_pcm(t,j);up=high(up,v);down=high(down,-v);}
         print_bins[x]=(PrintBin){low(136,(up*scale+2048)>>12),low(136,(down*scale+2048)>>12)};
     }
 }
@@ -93,7 +93,7 @@ static void dilation(const Head *h,const Take *t,int at,int ratio){
             int x=z+k*dir;if(x<=8||x>=232)break;
             int y=j?60:131;
             int index=bound((int)(j?h->newer:h->old)+k*dir*2,0,(int)t->n-1);
-            int amp=t->pcm[index]*9/high(t->peak,16);
+            int amp=take_pcm(t,index)*9/high(t->peak,16);
             int c=color(0,ICE,cap*(span-k)/span);
             dot(x,y+amp,c);
             if(!ui.reduce&&k%6==0)dot(x,y+amp+dir,color(0,c,8));

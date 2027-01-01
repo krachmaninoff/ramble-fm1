@@ -124,7 +124,7 @@ static int journal_collect(const uint8_t *p,unsigned n){
     if(!n||n>MAX_DATA-writer.next.size||writer.count>=sizeof writer.span/sizeof writer.span[0])return 0;
     int pcm=0;
     for(int i=0;i<=SLOTS;i++)if(p==(const uint8_t *)takes[i].pcm){
-        if(n>sizeof takes[i].pcm||n!=2*takes[i].n)return 0;
+        if(n>sizeof takes[i].pcm||n!=take_bytes(&takes[i]))return 0;
         pcm=1;break;
     }
     if(!pcm){

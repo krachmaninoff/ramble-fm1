@@ -54,7 +54,8 @@ static void source_start(int i){
         speech_start(&cue_audio.speech,&cue_audio.current.phones);
         cue_audio.speech.profile=cue_audio.current.line.profile;
     }else if(i<SOURCE_TONE){
-        int frames=4*takes[slots[i-SOURCE_TAKE]].n;
+        const Take *take=&takes[slots[i-SOURCE_TAKE]];
+        int frames=take_stride(take)*take->n;
         if(frames<browser.duration)browser.duration=frames;
     }else if(i>=SOURCE_BEAT){
         cue_drums=(DrumState){.live=library.drum[i-SOURCE_BEAT]};
@@ -72,8 +73,8 @@ static float source_tick(void){
         if(!a->speech.playing)left=1;
     }else if(i<SOURCE_TONE){
         const Take *take=&takes[slots[i-SOURCE_TAKE]];
-        int j=t/4,w=take->pcm[j];
-        if(j+1<(int)take->n)w+=(take->pcm[j+1]-w)*(t&3)/4;
+        int step=take_stride(take),j=t/step,w=take_pcm(take,j);
+        if(j+1<(int)take->n)w+=(take_pcm(take,j+1)-w)*(t%step)/step;
         v=w*(1.f/32768);
     }else if(i<SOURCE_BEAT)v=source_tone(&cue_head,i-SOURCE_TONE,!t);
     else{

@@ -301,7 +301,24 @@ int main(int argc,char **argv){
     project.bank[0].profile=GLASS_VOICE;takes[slots[2]].origin.profile=PULSE_VOICE;
     assert(pack()==MAX_DATA&&storage()[3]==13&&journal_save());
     memcpy(pristine,nor,sizeof nor);interrupted(MAX_DATA,13);
+    /* Three full compact prints occupy exactly the old payload budget.
+       Exercise non-default sample rates, silent reopen and held layers. */
+    memset(nor,255,sizeof nor);init();project.bank[0].profile=MARA;
+    for(int i=0;i<3;i++){
+        Take *t=&takes[i];t->n=2*CAP;t->stride=4+i;t->origin=project.bank[0];
+        for(int j=0;j<CAP;j++)t->pcm[j]=(int16_t)(j*31+i);
+        project.mix.channel[i+2].pan=35+i*65;
+        action(TRACK,i?1:2);action(DRONE_VIEW,1);if(i)action(SELECT,i);
+    }
+    action(PANIC,1);assert(pack()==MAX_DATA&&storage()[3]==15&&journal_save());
+    init();assert(journal_load()==1&&!audio.run&&!sounding());
+    for(int i=0;i<3;i++){
+        assert(atmosphere(i)==i+1&&takes[i].n==2*CAP&&takes[i].stride==4+i);
+        for(int j=0;j<CAP;j++)assert(takes[i].pcm[j]==(int16_t)(j*31+i));
+    }
     if(argc==2&&!strcmp(argv[1],"--audit"))return 0;
+    FILE *drone=fopen("build/drones.nor","wb");assert(drone);
+    assert(fwrite(nor+START,1,BANK,drone)==BANK);fclose(drone);
     const char *names[]={"build/mixed.nor","build/clouds.nor","build/long.nor","build/chords.nor",
                          "build/rowan.nor","build/mara.nor","build/ellis.nor"};
     for(int group=0;group<7;group++){

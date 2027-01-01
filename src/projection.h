@@ -42,29 +42,101 @@ static void beam(int x0,int y0,int x1,int y1,int intensity,int warm){
     }
 }
 #include "signature.h"
-enum { STARTUP_MS=7400, HANDOFF_MS=6680 };
+enum { STARTUP_MS=3920, HANDOFF_MS=3560 };
 static int ease256(int t,int span){
     int u=bound(t*256/span,0,256);
     return (u*u*(768-2*u))>>16;
 }
 #include "silk.h"
-#include "imprint.h"
-static void boot(int t){
-    if(ui.reduce)t=6000;
-    int close=ease256(t-HANDOFF_MS,STARTUP_MS-HANDOFF_MS);
-    if(t>=HANDOFF_MS){
-        /* Reveal the live controls from both edges, meeting on VOICE's trace. */
-        int y=110*close>>8;
-        box(0,y,240,240-y-(130*close>>8),BLACK);
+static inline int title_coverage(const unsigned char *map,int j,int fx,int fy){
+    int a=map[j]*256+(map[j+1]-map[j])*fx;
+    int b=map[j+214]*256+(map[j+215]-map[j+214])*fx;
+    return (a*256+(b-a)*fy+32768)>>16;
+}
+/* Six acoustic fronts, timed by the phones in the spoken name. Perspective
+   pulls through the first bowl of the R; its rim becomes the wavefront.
+   Project only the current strip. The host uses the same three passes. */
+static void pressure(int t,int band,int fade){
+    expose(band+40,40);
+    for(int i=0;i<6;i++){
+        int age=t-1190-onset_at[i]/20;
+        if(age<0||age>1910)continue;
+        int r=12+age*1180/(1450+age)/4;
+        int power=(16-(ease256(age-640,1270)>>4))*fade>>4;
+        if(!power)continue;
+        for(int layer=0;layer<3;layer++){
+            int px=0,py=0;
+            for(int j=0;j<=128;j++){
+                int a=j*4,ph=a+age/7+i*47;
+                int amp=imprint[(j%128)*(sizeof imprint-1)/128];
+                int d=r+layer*3+((amp*sinq(ph*6)+17*sinq(ph*3))>>12);
+                int x=120+(d*sinq(a+128)>>10),y=109+(d*sinq(a)>>10);
+                if(j&&low(y,py)<band+81&&high(y,py)>=band-1)
+                    beam(px,py-band,x,y-band,layer?power/4:power*3/4,!layer&&i==0);
+                px=x;py=y;
+            }
+        }
     }
-    imprint_intro(t,close);
-    if(t>WRITE_OUT&&t<HANDOFF_MS){
-        const char *caption="TEXT TO SPEECH";
-        int n=bound((t-WRITE_OUT)/63,0,14),fade=16-(ease256(t-6340,340)>>4);
-        for(int j=0;j<n;j++)glyph(52+10*j,147,0,caption[j],color(0,FIRE,fade));
-        if(n<14)box(52+10*n,157,6,2,PAPER);
-        int strength=low(fade,ease256(t-5260,650)>>4);
-        mid(120,207,0,"FM-1   /   " VERSION,color(0,ASH,strength));
+    int impact=high(0,16-mag(t-1420)/29);
+    int cx=bound(120+(t-1420)/2,0,239);
+    if(impact)for(int x=0;x<240;x++){
+        int power=impact*64/(64+mag(x-cx));
+        for(int y=-9;y<=9;y++)lux(x,109+y-band,power/(1+mag(y)),y==0);
+    }
+    develop_wave();
+}
+static void boot(int t){
+    if(ui.reduce)t=3390;
+    if(t>=HANDOFF_MS){
+        int u=ease256(t-HANDOFF_MS,STARTUP_MS-HANDOFF_MS);
+        box(0,u*109>>8,240,240-(u*240>>8),BLACK);
+    }
+    int fade=16-(ease256(t-HANDOFF_MS,170)>>4);
+    if(!fade)return;
+    int flight=256-ease256(t-160,1300);
+    int tilt=flight*19>>8,scale=256+((flight*flight*13)>>8);
+    int focus=107-(flight*91>>8),row=20-(flight*7>>8);
+    int speed=65536/scale,shine=bound((t-1140)*235/880,-50,290);
+    int fill=ease256(t-935,590)>>4;
+    if(t>1190&&t<3390)for(int b=top;b<top+H;b+=80)pressure(t,b,fade);
+    static const int stops[]={0,35,71,113,148,177,209};
+    int phone=0;while(phone<6&&t>=1560+onset_at[phone+1]/19)phone++;
+    for(int y=top;y<top+H;y++){
+        int dy=y-109,skew=(dy*tilt)>>6;
+        int sy=row*256+dy*speed;
+        if(sy< -40*tilt||sy>=40*256+40*tilt)continue;
+        int sx=focus*256-(120+skew)*speed;
+        for(int x=0;x<240;x++,sx+=speed){
+            int ty=sy+(x-120)*tilt/3,u=sx>>8,v=ty>>8;
+            if((unsigned)u>=214||(unsigned)v>=40)continue;
+            int j=v*214+u,ink=mark[j],rim=outline[j];
+            if(flight&&u<213&&v<39){
+                ink=title_coverage(mark,j,sx&255,ty&255);
+                rim=title_coverage(outline,j,sx&255,ty&255);
+            }
+            if(!ink)continue;
+            int k=high(0,16-mag(u-shine+v/3)/2);
+            int read=t>=1560&&phone<6&&u>=stops[phone]&&u<stops[phone+1];
+            int body=low(16,fill+((40-v)*(16-fill)>>7)+k);
+            int base=color(0,read||u>=207?FIRE:PAPER,body);
+            int c=color(base,FIRE,(rim*(16-fill))>>8);
+            dot(x,y,color(0,c,(ink*fade+128)>>8));
+        }
+    }
+    if(t<1520){
+        int power=16-(ease256(t-1110,410)>>4);
+        for(int i=0;i<216;i++){
+            int amp=imprint[i*(sizeof imprint-1)/216];
+            int h=(amp*(2+sinq(i*6+t/2)/650)*power)>>7;
+            int c=color(0,i<((t*3/16)%216)?FIRE:GLASS,power);
+            if(!(i&1))box(12+i,109-h,1,1+2*h,c);
+        }
+    }
+    if(t>=1560){
+        int strength=low(fade,ease256(t-1560,540)>>4);
+        box(27,139,186,23,BLACK);
+        mid(120,144,SMALL,"T E X T   T O   S P E E C H",color(0,ICE,strength));
+        mid(120,208,SMALL,"FM-1   /   " VERSION,color(0,ASH,low(fade,ease256(t-2670,450)>>4)));
     }
 }
 

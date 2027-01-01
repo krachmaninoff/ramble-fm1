@@ -42,5 +42,6 @@ typedef struct {
 /* Prepare in foreground, then keep the published phrase immutable until idle. */
 int phrase_compile(Phrase *out, const char *text, unsigned length);
 void speech_start(Speech *s, const Phrase *phrase);
+unsigned speech_frames(const Phrase *p,unsigned style,int rate);
 void speech_render(Speech *s, const int controls[4], float *mono, unsigned frames);
 #endif

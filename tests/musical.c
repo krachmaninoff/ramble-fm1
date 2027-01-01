@@ -45,6 +45,15 @@ uint32_t plat_ms(void){return ms;}
 uint32_t plat_buttons(void){return buttons;}
 uint32_t plat_keys(void){return held_keys;}
 int plat_battery(void){return -1;}
+static unsigned bright,lit_keys;
+void plat_lights(uint32_t b,uint32_t k,uint32_t db,uint32_t dk,int glow){
+    bright=b;lit_keys=k;assert(!(db|dk|glow));
+}
+void plat_lights_mid(uint32_t b,uint32_t k){
+    unsigned lit=bright&LED_PLAY_GREEN?(bright&~LED_PLAY_GREEN)|(1u<<B_PLAY):bright;
+    assert((lit|b)==(1u<<NB)-1&&!(lit&b));
+    assert((lit_keys|k)==(1u<<NKEYS)-1&&!(lit_keys&k));
+}
 int32_t plat_enc(int i){(void)i;return 0;}
 int plat_usb_host_msg(void){int m=host_change;host_change=0;return m;}
 int plat_usb_audio_rec(void){return 0;}
@@ -245,6 +254,18 @@ static void gestures(void){
     panel(1u<<B_SAVE);assert(ui.notice==SAVE_PROTECTED);panel(0);
     setup();panel(0);assert(!switches&&!audio.run&&!musical.follow);
     unsigned up=1u<<B_OCTUP,fx=1u<<B_FX,home=1u<<B_HOME;
+    panel_lights();assert((bright&(1u<<B_ENV))&&!lit_keys);
+    action(TRACK,1);panel_lights();assert((lit_keys&1)&&!(lit_keys&2));action(HOME,1);
+    panel(up);ms+=400;panel(up);assert(ui.map==1);panel(0);assert(!ui.map&&!ui.focus);
+    panel(1u<<B_ENV);panel(0);assert(ui.edit&&ui.focus==2);
+    panel_lights();assert(lit_keys==0x7ffffff&&!(bright&(1u<<B_REC)));
+    action(TYPE,'A');action(TYPE,'B');action(TYPE,'C');
+    panel_lights();assert(bright&(1u<<B_REC));
+    panel(1u<<B_OCTDN);panel((1u<<B_OCTDN)|(1u<<B_ENV));panel(0);
+    assert(!strcmp(project.bank[2].text,"AB"));
+    panel(1u<<B_OCTDN);panel(0);assert(!strcmp(project.bank[2].text,"A"));
+    panel(1u<<B_SEQ);panel(0);assert(audio.audition==3);panel(1u<<B_SEQ);panel(0);assert(!audio.run);
+    panel(1u<<B_ARP);panel(0);assert(ui.song&&project.order[2]==2);setup();
     panel(up);panel(up|fx);panel(0);
     assert(!ui.focus&&!ui.bus&&musical.follow==MUSIC_USB&&!strcmp(musical_message(),"CLOCK USB"));
     panel(1u<<B_SEL);panel(0);render(256);
@@ -287,6 +308,10 @@ static void integration(void){
     duet_open(&session.sync,HOST,111);
     session.sync.locked=session.sync.consent=session.sync.playing=session.sync.players=1;
     session.sync.bpm=120;action(PLAY,1);action(REC,1);
+    /* All three tracks in setup() have synths. A quiet synth is still
+       occupied; confirm the destination before testing linked stop. */
+    assert(audio.record<0&&ui.replace==0&&project.patch[0].mode==SUB);
+    action(REC,1);assert(audio.record==0);
     for(int j=0;j<40;j++)rendered();
     panel(1u<<B_PLAY);panel(0);
     assert(!audio.run&&!session.sync.playing&&session.sync.locked&&session.sync.consent);
@@ -294,7 +319,8 @@ static void integration(void){
     session.sync=(Duet){0};setup();alive=1;streaming=1;host=USBH_OFF;
 #endif
     for(unsigned j=0;j<FRAMES;j++){usb_input[2*j]=4194304;usb_input[2*j+1]=2097152;}
-    panel((1u<<B_REC)|(1u<<B_OCTDN));panel(0);assert(routed&&feed==-3);
+    panel((1u<<B_REC)|(1u<<B_OCTDN));panel(0);assert(!routed&&ui.replace==0);
+    panel(1u<<B_REC);panel(0);assert(routed&&feed==-3);
     for(int j=0;j<20;j++)rendered();
     panel(1u<<B_REC);panel(0);rendered();assert(!routed&&audio.record<0);
     assert(takes[slots[0]].n==1280&&takes[slots[0]].pcm[1024]==12287);
@@ -302,7 +328,8 @@ static void integration(void){
     int original=slots[0];panel(usbrec);panel(0);assert(!routed&&ui.replace==0);
     panel(1u<<B_REC);panel(0);assert(routed&&audio.record==0&&feed==-3);
     rendered();panel(1u<<B_HOME);panel(0);rendered();assert(!routed&&slots[0]==original&&takes[original].n==1280);
-    action(TRACK,1);panel((1u<<B_REC)|(1u<<B_OCTDN));panel(0);assert(routed);
+    action(TRACK,1);panel((1u<<B_REC)|(1u<<B_OCTDN));panel(0);assert(!routed&&ui.replace==1);
+    panel(1u<<B_REC);panel(0);assert(routed&&audio.record==1);
     alive=0;rendered();assert(!routed&&!takes[slots[1]].n);
     setup();send(PORT_TRS,0xfa,0,0);send(PORT_TRS,0xf8,0,0);
     assert(!rendered()&&!audio.run);

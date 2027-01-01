@@ -10,7 +10,7 @@ enum { RASTER_PERIOD=2560 };
 static void check_idle_scan(void){
     /* Two exposures half a cycle apart have no overlapping peak. Recover
        the plain ink, then track the beam independently of the waveform. */
-    enum { START=4*RASTER_PERIOD };
+    enum { START=4*RASTER_PERIOD, FIRST=8, GAP=4, WIDTH=(240-2*FIRST-2*GAP)/3, PITCH=WIDTH+GAP };
     static uint16_t old[240*240],base[240*240],last[240*240];
     init();memcpy(old,draw(START),sizeof old);
     const uint16_t *alternate=draw(START+RASTER_PERIOD/2);
@@ -21,7 +21,10 @@ static void check_idle_scan(void){
         const uint16_t *p=draw(START+RASTER_PERIOD+t);
         changes+=memcmp(last+219*240,p+219*240,16*240*sizeof *last)!=0;
         for(int y=219;y<235;y++){
-            assert(p[y*240+8]==p[y*240+75]);
+            for(int j=0;j<3;j++){
+                int left=y*240+FIRST+j*PITCH;
+                assert(p[left]&&p[left]==p[left+WIDTH-1]);
+            }
             if(!(t%512)){
                 int lift=((p[y*240+8]>>5)&63)-((base[y*240+8]>>5)&63);
                 assert((lift>=5)==((unsigned)y%5==t/512%5));
@@ -29,8 +32,8 @@ static void check_idle_scan(void){
             if(p[y*240+8]!=old[y*240+8])rows|=1u<<(y-219);
         }
         int center=220+(t/512)%5,energy=0,moment=0;
-        for(int dy=-1;dy<=2;dy++)for(int k=0;k<3;k++)for(int x=8;x<12;x++){
-            int i=(center+dy)*240+78*k+x;
+        for(int dy=-1;dy<=2;dy++)for(int k=0;k<3;k++)for(int x=FIRST;x<FIRST+4;x++){
+            int i=(center+dy)*240+PITCH*k+x;
             int lift=((p[i]>>5)&63)-((base[i]>>5)&63);
             energy+=lift;moment+=lift*dy;
         }

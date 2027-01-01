@@ -19,7 +19,7 @@ enum { PLAY=1, EDIT, NEXT, VOICE, SELECT, ACCEPT, ERASE, MOVE, TYPE, REC, HOME, 
        EUCLID=44,ORBIT,ENV,ARP,GATE,ACTIVATE,NOTE_OFF,LATCH_CLEAR,CONTINUOUS,
        MORPH=53,MORPH_A,MORPH_B,MORPH_HOLD,
        PAUSE_LANE=57,PAUSE_ROW,INSERT_PAUSE,OFFSET,LANE_EDIT,SCOPE_VIEW=62,FILL=63,ICE_HOLD=64,
-       SOURCES,FAVORITE,SHUFFLE,MANAGE };
+       SOURCES,FAVORITE,SHUFFLE,MANAGE,NEW_LINE,LINE_BEAT,ADD_BAR,CONTROL_MAP,CHOP,BEAT_RECALL,DRONE_VIEW };
 enum { CLEAN_TAKE,CLEAN_STEPS,CLEAN_ORBIT,CLEAN_TRACK,NEW_SONG,EXAMPLE_SONG,LOAD_SONG };
 enum { LANES=5, VARIATIONS=4, ROW_PAUSE=1<<LANES };
 typedef struct { char text[65]; uint8_t n,profile,k[4]; } Line;
@@ -110,7 +110,18 @@ typedef struct {
     uint16_t wave[220];
     Cuts cuts;
     uint16_t peak;
+    uint8_t stride; /* 0: legacy 16-bit. 4..127: companded print, frames per sample */
 } Take;
+static inline int take_stride(const Take *t){return t->stride?t->stride:4;}
+static inline unsigned take_bytes(const Take *t){return t->stride?t->n:t->n*2;}
+static inline int take_ms(const Take *t,int n){return (n*take_stride(t)*10)/441;}
+static inline int take_pcm(const Take *t,int j){
+    if(!t->stride)return t->pcm[j];
+    unsigned a=((const uint8_t*)t->pcm)[j];
+    int mag=((132+8*(a&15))<<((a>>4)&7))-132;
+    return a&128?-mag:mag;
+}
+int print_length(void);
 typedef struct {
     int focus,edit,grid,bar,lane,track,choice,pick,detail,song,reduce,skip;
     int caret[LINES],flash,changed,notice,age;
@@ -124,7 +135,7 @@ typedef struct {
     int scope; /* master projection over the current panel */
     int manage,operation,confirming,agree;
     unsigned gesture;
-    int direction,step_key;
+    int direction,step_key,map,welcome;
 } Panel;
 typedef struct {
     Program current; Speech speech;
@@ -201,6 +212,13 @@ int queued_bar(void);    /* zero-based, -1 if no queued song row */
 int queued_line(void);   /* zero-based, REST, or -1 if no cue */
 int next_line(void);     /* next downbeat incl. cue, REST, or -1 for stop */
 int preview_line(void); /* one-based line or zero */
+int can_chop(void);
+int has_beat(void);
+void empty_project(void);
+int empty_drums(void);
+int sample_page(void);
+int atmosphere(int slot);
+void texture_off(int slot);
 int voice_page(void);
 void init(void);
 void action(int key,int delta);

@@ -18,11 +18,99 @@ uint8_t *app_wifi_store(void){return (uint8_t *)temporary_networks;}
 void app_wifi_store_dirty(void){} /* Never persist session networks. */
 #include "network.h"
 #endif
-static uint32_t buttons_before,keys_before,started,repeat_at;
+static uint32_t buttons_before,keys_before,started,repeat_at,map_at;
+static int map_pending;
+static int delete_pending;
 static float master_smooth;
 static int writable,storage_alert;
 static volatile int importing;
 static volatile int project_switch;
+#include "journal.h"
+/* The scanner drives switches and piano keys. Encoders have no matrix
+   positions; their frames and live values are on the LCD. */
+enum { PANEL_DIVISOR=5 };
+_Static_assert(100>=15*PANEL_DIVISOR,"panel floor");
+static void panel_lights(void){
+    const unsigned all=(1u<<NB)-1,keys=(1u<<NKEYS)-1;
+    const unsigned fx=1u<<B_FX,sel=1u<<B_SEL,env=1u<<B_ENV,lfo=1u<<B_LFO,edit=1u<<B_EDIT,
+        mix=1u<<B_GLO,home=1u<<B_HOME,save=1u<<B_SAVE,arp=1u<<B_ARP,seq=1u<<B_SEQ,
+        play=1u<<B_PLAY,rec=1u<<B_REC,down=1u<<B_OCTDN,up=1u<<B_OCTUP;
+    unsigned b=0,k=0;
+    if(audio.record>=0)b=rec|home;
+    else if(ui.manage)b=home|sel;
+    else if(ui.notice==CONFIRM)b=home|(ui.replace>=0?rec:down|sel);
+    else if(ui.notice==MUSIC_TO_HOST||ui.notice==MUSIC_TO_DEVICE)b=sel|home;
+#ifdef RAMBLE_LINK
+    else if(session.page){
+        b=home|sel;
+        if(session.ending||session.kick)b=home|sel;
+        else if(session.roster)b=home|arp|up|env;
+        else if(session.stage==KEY)b|=down|play|edit;
+        else if(session.stage==FIND)b|=play|edit;
+        else if(session.stage==LINKED){
+            b|=edit|play|rec;
+            if(session.sync.role==HOST)b|=arp|up|(session.sync.playing?seq|fx:0);
+            if(session.sync.playing)b|=lfo|env;
+        }
+    }
+#endif
+    else if(buttons_before&up){
+        b=up|home|save|fx|edit|arp;
+        if(ui.pattern||ui.bus==1)b|=sel;
+        if(ui.bus==1||ui.track)b|=rec;
+    }else if(buttons_before&down){
+        b=down|mix|seq|rec;
+        if(ui.bank||ui.song||ui.steps||ui.track==1||voice_page())b|=env;
+        if(ui.song)b|=fx;
+        if(ui.song||ui.bank||ui.bus==1||ui.morph||ui.track>=2)b|=sel;
+        if(ui.morph||(ui.track>=2&&project.patch[ui.track-2].mode==CLIP))b|=edit;
+    }else if(ui.scope)b=home|play;
+    else if(browser.open)b=sel|home|lfo|edit|rec|down;
+    else if(ui.routing)b=sel|home|rec|edit;
+    else if(ui.morph)b=sel|home|down|edit|lfo;
+    else if(ui.pattern){b=sel|home|edit|down|up|play;
+        if(ui.pattern==ORBIT||ui.pattern==ARP)k=keys;
+    }else if(ui.bus)b=home|play|sel|fx|mix|(ui.bus==1?edit|rec|up:ui.bus>=3?down:0);
+    else if(ui.bank||ui.song)b=home|sel|env|down|up|play|(ui.song?fx|lfo|seq:arp);
+    else if(!ui.track){
+        const Line *l=&project.bank[ui.focus];
+        b=env|edit|up;
+        if(ui.edit){
+            b|=home|lfo;
+            if(ui.grid||ui.choices.count)b|=sel;
+            if(ui.caret[ui.focus])b|=down;
+            if(l->n)b|=play|rec|seq|arp;
+            if(l->n<TEXT_LIMIT)k=keys;
+        }else b|=home|arp|seq|mix|(l->n?sel|rec:0)|(ui.welcome?sel:play)|(!audio.run&&has_beat()?down:0);
+    }else if(ui.track==1)b=home|play|seq|rec|(audio.run||empty_drums()?sel:0);
+    else{
+        int i=ui.track-2,mode=project.patch[i].mode;
+        b=home|play|edit|seq|env|arp;
+        if(ui.steps)b|=sel|down;
+        else if(mode>=SUB||takes[slots[i]].n){b|=sel|down|(mode<SUB?up:0);k=keys;}
+        else b|=rec;
+    }
+    if((ui.track==1||ui.steps||ui.pattern==GATE)&&!ui.song&&!ui.bus&&!ui.morph&&!ui.manage&&!browser.open&&
+       !ui.scope&&audio.record<0&&ui.notice!=CONFIRM&&!ui.map&&!ui.routing&&(!ui.pattern||ui.pattern==GATE)
+#ifdef RAMBLE_LINK
+       &&!session.page
+#endif
+    ){
+        static const uint8_t white[]=PLAT_WHITE_KEYS;
+        for(int j=0;j<16;j++)k|=1u<<white[j];
+    }
+    if(journal_busy())b&=~(rec|save);
+    /* PLAY's green die denotes active transport. Red is the physical
+       button's normal channel, including its steady resting light. */
+    if((audio.run||preview_line())&&(b&play))b=(b&~play)|LED_PLAY_GREEN;
+    plat_lights(b,k,0,0,0);
+    /* Pinned unity build, fm1_input.h. Use scan PWM, never alternate LCD
+       frames. The standard mid period of eight would be only 12.5%. */
+#ifndef PLAT_HOST
+    fm1__mid_n=PANEL_DIVISOR;
+#endif
+    plat_lights_mid(all&~(b|((b&LED_PLAY_GREEN)?play:0)),keys&~k);
+}
 static void display_frame(unsigned ms){
     for(unsigned y=0;y<240;y+=80){
         lcd_sync();
@@ -36,15 +124,15 @@ static void display_frame(unsigned ms){
    recall and the platform's 30 + 400 ms startup waits. Only app_frame can
    advance the animation, so don't expose a frozen first frame here. */
 void app_splash(void){}
-#include "journal.h"
 void app_init(void){
 #if FM1B_BLE
     plat_ble_enable(0);
 #endif
-    init();writable=flash_ok&&ramble_flash_known(FL_FAR(fl_jedec_ram)());
+    empty_project();writable=flash_ok&&ramble_flash_known(FL_FAR(fl_jedec_ram)());
     if(writable&&(journal_load()<0||journal_warning==JOURNAL_READ_ONLY))writable=0;
     storage_alert=!writable?SAVE_PROTECTED:journal_warning==JOURNAL_INTERRUPTED?SAVE_INTERRUPTED:0;
     ui.notice=ui.age=0;
+    panel_lights();
 }
 void app_ui_init(void){started=plat_ms();}
 void app_panic(void){
@@ -90,7 +178,7 @@ static int midi_buttons(uint32_t held,uint32_t pressed,uint32_t hits,int turned)
     if((held&(up|down))==(up|down)){midi_oct_tap=0;return 0;}
     /* A modifier must not queue a line or advance the editing focus on its
        way down. Standalone OCT+ commits the original action on release. */
-    if(HIT(B_OCTUP))midi_oct_tap=ui.bank||ui.song?QUEUE:
+    if(HIT(B_OCTUP))midi_oct_tap=sample_page()?DRONE_VIEW:ui.bank||ui.song?QUEUE:
         !ui.bus&&!ui.track&&!ui.pattern&&!ui.morph?NEXT:0;
     if((held&~up)||hits||turned)midi_oct_tap=0;
     if((held&up)&&HIT(B_FX)){
@@ -153,6 +241,41 @@ void app_input_only(void){
     if(pressed||hits)ui.skip=1;
     for(int j=0;j<27;j++)if(releases&(1u<<j))action(NOTE_OFF,j-12);
     int dir=plat_enc(EN_SELECT),algo=plat_enc(EN_ALGO),track=plat_enc(EN_PRESET);
+#ifdef RAMBLE_LINK
+    if(!ui.manage)net_poll();
+#endif
+    /* A short tap keeps its shortcut. Hold OCT+ alone to inspect controls;
+       entering the map never advances a phrase or queues a row. */
+    if(HIT(B_OCTUP)){map_at=plat_ms()+320;map_pending=1;}
+    if(held!=(1u<<B_OCTUP)||hits||track||algo||ui.manage||audio.record>=0||ui.notice==CONFIRM
+#ifdef RAMBLE_LINK
+       ||session.page
+#endif
+       ){map_pending=ui.map=0;}
+    if(map_pending&&(int32_t)(plat_ms()-map_at)>=0){
+        midi_oct_tap=0;ui.skip=1;
+        ui.map=1+(((ui.map?ui.map-1:0)+dir)%4+4)%4;
+        for(int i=0;i<4;i++)(void)plat_enc(EN_K1+i);
+        return;
+    }
+    /* OCT- prefixes shortcuts even while typing. A tap erases on release;
+       holding by itself repeats. Never delete on the way into a chord. */
+    if(!voice_page()||audio.record>=0||hits||dir||algo||track||
+#ifdef RAMBLE_LINK
+       session.page||
+#endif
+       (held&~(1u<<B_OCTDN)))delete_pending=0;
+    else if(!ui.edit){
+        if(HIT(B_OCTDN))delete_pending=!audio.run&&has_beat()?3:0;
+        if(!(held&(1u<<B_OCTDN))){if(delete_pending==3)action(BEAT_RECALL,1);delete_pending=0;}
+    }
+    else if(HIT(B_OCTDN)){delete_pending=1;repeat_at=plat_ms()+410;}
+    else if(delete_pending){
+        if(!(held&(1u<<B_OCTDN))){if(delete_pending==1)action(ERASE,1);delete_pending=0;}
+        else if((int32_t)(plat_ms()-repeat_at)>=0){
+            action(ERASE,1);delete_pending=2;repeat_at=plat_ms()+80;
+        }
+    }
     if((held&(1u<<B_OCTUP))&&(held&(1u<<B_OCTDN))){
         if(HIT(B_OCTDN)||HIT(B_OCTUP))app_panic();
         return;
@@ -175,7 +298,6 @@ void app_input_only(void){
         return;
     }
 #ifdef RAMBLE_LINK
-    net_poll();
     if(HIT(B_PLAY)&&(session.sync.armed||session.sync.playing)){
         uint32_t lock=plat_lock();duet_stop(&session.sync);plat_unlock(lock);
         log_cancel();roster_cancel();transport_stop();return;
@@ -215,13 +337,17 @@ void app_input_only(void){
         }
         if(!HIT(B_SAVE))return;
     }
-    if(HIT(B_HOME))action(HOME,1);
+    if(HIT(B_HOME)){
+        if(voice_page()&&!ui.edit&&!audio.run&&!preview_line()&&audio.record<0&&ui.notice!=CONFIRM&&!midi_role_busy())action(MANAGE,2);
+        else action(HOME,1);
+        return;
+    }
     if(HIT(B_GLO))action(MIX,1);
     if(HIT(B_FX))action(ui.song?((held&(1u<<B_OCTDN))?PAUSE_ROW:PAUSE_LANE):FX,1);
     if((ui.bus||ui.pattern||ui.morph||ui.track>=2||ui.bank||ui.song)&&ui.detail!=!!(held&(1u<<B_OCTDN)))action(DETAIL,!!(held&(1u<<B_OCTDN)));
     if(HIT(B_PLAY))action(PLAY,1);
     if(HIT(B_REC)){
-        int cmd=held&(1u<<B_OCTUP)?(ui.bus==1?INCLUDE:BAKE):REC;
+        int cmd=held&(1u<<B_OCTUP)?(voice_page()?REC:ui.bus==1?INCLUDE:BAKE):REC;
         int usb_confirm=cmd==REC&&ui.age&&ui.notice==CONFIRM&&ui.replace>=0&&ui.replace_source==-3;
         if(cmd!=INCLUDE&&journal_busy())notice(BUSY); /* don't recycle snapshot PCM */
         else if((usb_confirm||(held&(1u<<B_OCTDN)))&&audio.record<0){
@@ -234,23 +360,28 @@ void app_input_only(void){
                 if(!importing)plat_usb_audio_route(0);
             }
         }
-        else action(cmd,1);
+        else action(cmd,cmd==REC&&voice_page()?(held&(1u<<B_OCTUP)?4:3):
+            cmd==REC&&ui.track>=2&&!ui.bus&&!ui.steps&&!ui.pattern&&!ui.morph&&!ui.song&&!audio.run?3:1);
     }
     if(HIT(B_EDIT)){
         if(held&(1u<<B_OCTUP)){midi_oct_tap=0;action(SCOPE_VIEW,1);}
+        else if(ui.steps&&!lane_editor()&&ui.track>=2&&project.patch[ui.track-2].mode<SUB&&!ui.scope)action(NEW_LINE,1);
         else action(EDIT,1);
     }
     if(HIT(B_LFO)&&!ui.song)action(ui.edit?GRID:MORPH,1);
     if(HIT(B_SEQ)){
-        if(ui.track==1&&audio.run&&!ui.song&&!ui.bus&&!ui.pattern&&!ui.morph&&!(held&(1u<<B_OCTDN)))action(FILL,1);
+        if(ui.edit&&voice_page()&&!(held&(1u<<B_OCTDN)))action(LINE_BEAT,1);
+        else if(can_chop()&&!(held&(1u<<B_OCTDN)))action(CHOP,1);
+        else if(ui.track==1&&audio.run&&!ui.song&&!ui.bus&&!ui.pattern&&!ui.morph&&!(held&(1u<<B_OCTDN)))action(FILL,1);
         else if(ui.song&&(held&(1u<<B_OCTDN)))action(INSERT_PAUSE,1);
         else if(ui.song||lane_editor())action(SONG,1);
         else if(held&(1u<<B_OCTDN))action(ui.pattern==EUCLID?ORBIT:ui.pattern==ORBIT?GATE:EUCLID,1);
         else action(ui.track>=2?STEPS:SONG,1);
     }
-    if(HIT(B_ARP))action(!ui.song&&ui.track>=2?ARP:PHRASES,1);
+    if(HIT(B_ARP))action(ui.edit&&voice_page()?ADD_BAR:!ui.song&&ui.track>=2?ARP:PHRASES,1);
     if(HIT(B_ENV)&&!ui.bank&&!ui.song){
-        if((held&(1u<<B_OCTDN))&&!ui.bus&&!ui.pattern&&!ui.morph&&(ui.track==1||ui.steps))action(UNDO,1);
+        if(voice_page())action((held&(1u<<B_OCTDN))?UNDO:NEW_LINE,1);
+        else if((held&(1u<<B_OCTDN))&&!ui.bus&&!ui.pattern&&!ui.morph&&(ui.track==1||ui.steps))action(UNDO,1);
         else if(ui.track>=2)action(ENV,1);
     }
     if(ui.bank||ui.song){
@@ -267,15 +398,12 @@ void app_input_only(void){
         else if(ui.detail&&ui.track>=2&&!ui.pattern&&!ui.bus&&!ui.morph&&project.patch[ui.track-2].mode==GRAIN)action(CONTINUOUS,1);
         else if(!((ui.bank||ui.song)&&ui.detail))action(ACCEPT,1);
     }
-    if(ui.edit&&!ui.track&&(held&(1u<<B_OCTDN))&&(HIT(B_OCTDN)||(int32_t)(plat_ms()-repeat_at)>=0)){
-        action(ERASE,1);repeat_at=plat_ms()+(HIT(B_OCTDN)?410:80);
-    }
-    if(track)action(ui.edit&&!ui.track?VOICE:TRACK,track);
-    if(algo)action(ui.edit?MOVE:VOICE,algo);
+    if(track)action(ui.edit&&!ui.track?MOVE:TRACK,track);
+    if(algo)action(VOICE,algo);
     if(dir)action(SELECT,dir);
 #ifndef BOARD
 #endif
-    for(int j=0;j<4;j++){int delta=plat_enc(EN_K1+j);if(delta)action(ui.song&&ui.detail&&!j?OFFSET:KNOB+j,delta);}
+    for(int j=0;j<4;j++){int delta=plat_enc(EN_K1+j);if(delta){delete_pending=0;action(ui.song&&ui.detail&&!j?OFFSET:KNOB+j,delta);}}
     if(ui.track==1||ui.steps||ui.pattern==GATE){static const uint8_t white[]=PLAT_WHITE_KEYS;
         for(int j=0;j<16;j++)if(hits&(1u<<white[j]))action(DRUM,j);
     }else if(!ui.song)for(int j=0;j<27;j++)if(hits&(1u<<j)){
@@ -294,6 +422,7 @@ void app_input_only(void){
 void app_frame(void){
     /* The platform already schedules app_frame at most once per 16 ms. */
     app_input_only();uint32_t now=plat_ms();
+    panel_lights();
     ui.power=1+plat_battery();
     display_frame(now-started);
 }

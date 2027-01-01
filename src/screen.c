@@ -22,9 +22,9 @@ enum { BLACK=0, PAPER=0xefbf, ASH=0xadfa, DIM=0x8496, LINE=0x2968, SHADE=0x10e5,
        SMALL=0, BODY=1, TITLE=2 };
 /* A single 224 px safe area. The four physical knobs share one baseline;
    auxiliary actions live above the rail, presses below it. */
-enum { INSET=8, RIGHT=232, CELL=(RIGHT-INSET)/4, AUX=149, RAIL_Y=169,
+enum { INSET=8, RIGHT=232, GAP=4, CELL=(RIGHT-INSET+GAP)/4, AUX=149, RAIL_Y=169,
        ACTION_RULE=213, KEY_H=16, ACTION_Y=ACTION_RULE+6+2,
-       PAIR_W=(RIGHT-INSET-12)/2, ACTION_W=(RIGHT-INSET-20)/3, ACTION_STEP=ACTION_W+10 };
+       PAIR_W=(RIGHT-INSET-GAP)/2, ACTION_W=(RIGHT-INSET-2*GAP)/3 };
 static const scope_view *scope;
 static unsigned vowel;
 static const TraceView *traces;
@@ -107,8 +107,8 @@ static int matches(const char *a,const char *b){
 static int reaction(const char *k){
     if(ui.flash<102||ui.reduce)return 0;
     int cmd=matches(k,"PLAY")?PLAY:matches(k,"REC")?REC:matches(k,"EDIT")?EDIT:
-            matches(k,"ENV")?COPY:matches(k,"SEQ")?SONG:matches(k,"SEL")?ACCEPT:
-            matches(k,"HOME")?HOME:matches(k,"LFO")?GRID:matches(k,"ARP")?PHRASES:
+            matches(k,"ENV")?(ui.changed==NEW_LINE?NEW_LINE:COPY):matches(k,"SEQ")?(ui.edit?LINE_BEAT:SONG):matches(k,"SEL")?ACCEPT:
+            matches(k,"HOME")?HOME:matches(k,"LFO")?GRID:matches(k,"ARP")?(ui.edit?ADD_BAR:PHRASES):
             matches(k,"OCT-")?(ui.edit?ERASE:DETAIL):0;
     return cmd&&ui.changed==cmd;
 }
@@ -117,61 +117,58 @@ static void tag(int x,int y,const char *s,int c){
     contact(RAIL,phosphor.page,x,y,w,16);
 }
 static int encoder(const char *k){
-    return matches(k,"SELECT")?SELECT:matches(k,"PRESET")?VOICE:matches(k,"ALGO")?(ui.edit?MOVE:VOICE):
+    return matches(k,"SELECT")?SELECT:matches(k,"PRESET")||matches(k,"PRESETS")?(ui.edit?MOVE:TRACK):matches(k,"ALGO")?VOICE:
             matches(k,"K1")?KNOB:matches(k,"K2")?KNOB+1:matches(k,"K3")?KNOB+2:matches(k,"K4")?KNOB+3:0;
 }
-static int key_width(const char *k,const char *what){return width(k,0)+width(what,0)+(encoder(k)?6:13);}
+enum { KEY_PAD=3, KEY_SPACE=4*KEY_PAD+1 };
+static int key_width(const char *k,const char *what){return width(k,SMALL)+width(what,SMALL)+KEY_SPACE;}
 #ifdef CHECK_LAYOUT
 void check_key(int x,int y,int w,const char *k,const char *what);
 #endif
-static void key(int x,int y,const char *k,const char *what){
-    int cmd=encoder(k);
+/* Inline hints, fixed action slots and map rows use the same two centered
+   text cells. A closed hollow keycap means turn; a solid one means press. */
+static void control(int x,int y,int w,int split,const char *k,const char *what){
+    int cmd=encoder(k),hot=cmd?(ui.flash&&ui.changed==cmd):reaction(k);
+    int ink=hot?FIRE:cmd?GLASS:ASH,top_y=y-(KEY_H-12)/2;
 #ifdef CHECK_LAYOUT
-    check_key(x,y,key_width(k,what),k,what);
+    check_key(x,y,w,k,what);
 #endif
-    if(cmd){
-        int w=width(k,0),c=ui.flash&&ui.changed==cmd?FIRE:ASH;
-        if(ui.changed==cmd)contact(TRIGGER,cmd,x,y,w,13);
-        txt(x,y,k,c);box(x,y+13,w,1,ui.changed==cmd&&ui.flash?FIRE:DIM);
-        txt(x+w+6,y,what,PAPER);return;
+    if(cmd)edge(x,top_y,split,KEY_H,ink);
+    else {
+        box(x,top_y,split,KEY_H,ink);
+        edge(x+split-1,top_y,w-split+1,KEY_H,ink);
     }
-    int push=reaction(k),w=width(k,0)+8;box(x,y-2,w,16,push?FIRE:SHADE);
-    if(push)contact(TRIGGER,ui.changed,x,y-3,w,17);
-    txt(x+4,y,k,push?BLACK:ASH);txt(x+w+5,y,what,PAPER);
+    if(hot)contact(TRIGGER,ui.changed,x,top_y,cmd?split:w,KEY_H);
+    mid(x+split/2,y,SMALL,k,cmd?(hot?FIRE:PAPER):BLACK);
+    mid(x+split+(w-split-1)/2,y,SMALL,what,hot?FIRE:PAPER);
+}
+static void key(int x,int y,const char *k,const char *what){
+    control(x,y,key_width(k,what),width(k,SMALL)+2*KEY_PAD,k,what);
 }
 static void right_key(int y,const char *k,const char *what){key(RIGHT-key_width(k,what),y,k,what);}
-static void pair_at(int y,const char *a,const char *b,const char *c,const char *d){
-    key(INSET,y,a,b);right_key(y,c,d);
+static void cell_at(int x,int y,int w,const char *k,const char *what){
+    int split=bound(w*2/5,width(k,SMALL)+2*KEY_PAD,w-width(what,SMALL)-2*KEY_PAD-1);
+    control(x,y,w,split,k,what);
 }
-/* A press and its verb share one edge. Rotary hints keep their underline.
-   Reserve the whole slot so a change from SPEAK to STOP never moves a key. */
-static void action_cell(int x,int w,const char *k,const char *what){
-    int a=width(k,SMALL),b=width(what,SMALL);
-    if(encoder(k)){key(x+(w-a-b-6)/2,ACTION_Y,k,what);return;}
-#ifdef CHECK_LAYOUT
-    check_key(x,ACTION_Y,w,k,what);
-#endif
-    int hot=reaction(k),ink=hot?FIRE:ASH;
-    int split=bound(a+(w==PAIR_W?16:9),a+6,w-b-7),y=ACTION_Y-2;
-    box(x,y,split,KEY_H,ink);
-    box(x+split,y,w-split,1,ink);
-    box(x+split,y+KEY_H-1,w-split,1,ink);
-    box(x+w-1,y,1,KEY_H,ink);
-    if(hot)contact(TRIGGER,ui.changed,x,y,w,KEY_H);
-    txt(x+(split-a)/2,ACTION_Y,k,BLACK);
-    txt(x+split+(w-split-1-b)/2,ACTION_Y,what,hot?FIRE:PAPER);
+static void pair_at(int y,const char *a,const char *b,const char *c,const char *d){
+    cell_at(INSET,y,PAIR_W,a,b);cell_at(RIGHT-PAIR_W,y,PAIR_W,c,d);
+}
+/* Reserve space for the longest state on each page. Adjacent rows share
+   column edges and every row reaches the same two LCD margins. */
+static void trio(int y,int left,int right,const char *a,const char *b,const char *c,const char *d,const char *e,const char *f){
+    cell_at(INSET,y,left,a,b);
+    cell_at(INSET+left+GAP,y,RIGHT-INSET-left-right-2*GAP,c,d);
+    cell_at(RIGHT-right,y,right,e,f);
 }
 static void footer(const char *a,const char *b,const char *c,const char *d){
-    /* Two columns have room for the longest modifier + action (103 px). */
-    action_cell(INSET,PAIR_W,a,b);action_cell(RIGHT-PAIR_W,PAIR_W,c,d);
+    pair_at(ACTION_Y,a,b,c,d);
 }
 static void three_keys(const char *a,const char *b,const char *c,const char *d,const char *e,const char *f){
-    action_cell(INSET,ACTION_W,a,b);action_cell(INSET+ACTION_STEP,ACTION_W,c,d);
-    action_cell(RIGHT-ACTION_W,ACTION_W,e,f);
+    trio(ACTION_Y,ACTION_W,ACTION_W,a,b,c,d,e,f);
 }
 #ifdef RAMBLE_LINK
 static void one_key(const char *k,const char *what){
-    action_cell(120-PAIR_W/2,PAIR_W,k,what);
+    cell_at(120-PAIR_W/2,ACTION_Y,PAIR_W,k,what);
 }
 #endif
 static int step(void){return audio.step*14+(int)(audio.clock*14/(RATE*15));}
@@ -191,19 +188,27 @@ static void tracks(void){
         if(level)box(x[i]+(w-level)/2,24,level,1,FIRE);
     }
 }
+static void workspace(const char *title,const char *detail){
+    tag(8,5,title,FIRE);
+    int x=24+width(title,SMALL);
+    if(detail)txt(x,7,detail,ASH);
+    int right=ui.power?208:RIGHT;
+    key(right-key_width("PRESETS","TRACK"),7,"PRESETS","TRACK");
+}
 static void knob(int j,const char *name,const char *value,int pos,int max){
     int y=RAIL_Y,x=INSET+CELL*j,hot=ui.changed==KNOB+j&&ui.flash;
     if(!j)rule(y);
     char code[]={'K','1'+j,0};
-    int center=x+CELL/2,tag_w=width(code,SMALL)+4;
-    int left=center-(width(name,SMALL)+tag_w)/2,caption=y+7;
-    txt(left,caption,code,hot?FIRE:ASH);txt(left+tag_w,caption,name,hot?FIRE:ASH);
+    int w=CELL-GAP,center=x+w/2,tag_w=width(code,SMALL)+(width(name,SMALL)>30?2:4);
+    int left=x+(w-width(name,SMALL)-tag_w)/2,caption=y+7;
+    edge(x,y+4,w,36,hot?FIRE:LINE);
+    txt(left,caption,code,hot?FIRE:ASH);txt(left+tag_w,caption,name,hot?FIRE:PAPER);
     int size=width(value,BODY)>48?SMALL:BODY;
-    mid(center,y+23+(size==SMALL?1:0),size,value,hot?FIRE:PAPER);
+    mid(center,y+23+(size==SMALL?2:0),size,value,hot?FIRE:PAPER);
     if(hot&&max){
-        int n=bound(pos,0,max)*46/max;
-        box(x+4,y,48,1,STEEL);box(x+4,y,n+2,1,FIRE);
-        contact(VALUE,j,x+4+n,y,2,1);
+        int span=w-2*KEY_PAD,n=bound(pos,0,max)*(span-2)/max;
+        box(x+KEY_PAD,y,span,1,STEEL);box(x+KEY_PAD,y,n+2,1,FIRE);
+        contact(VALUE,j,x+KEY_PAD+n,y,2,1);
     }
 }
 static void dial(int j,const char *s,int v,int max,const char *unit){knob(j,s,number(v,1,unit),v,max);}
@@ -244,13 +249,13 @@ static void voice_controls(const Line *l){
 }
 static void suggestions(void){
     int n=low(SUGGEST_LIMIT,ui.choices.count);
-    if(!n){txt(8,130,project.bank[ui.focus].n==TEXT_LIMIT?"TEXT FULL":"NO MATCH",ASH);return;}
+    if(!n){txt(8,98,project.bank[ui.focus].n==TEXT_LIMIT?"TEXT FULL":"NO MATCH",ASH);return;}
     int first=ui.choice/3*3;
     for(int j=first;j<low(n,first+3);j++){
         int x=7+(j-first)*76,hot=j==ui.choice;
-        if(hot)contact(FOCUS,j,x,124,74,18);
-        if(hot)cap(x,124,74,18,FIRE,ui.flash>135&&ui.changed==SELECT&&!ui.reduce);
-        mid(x+37,127,SMALL,ui.choices.word[j],hot?BLACK:PAPER);
+        if(hot)contact(FOCUS,j,x,96,74,18);
+        if(hot)cap(x,96,74,18,FIRE,ui.flash>135&&ui.changed==SELECT&&!ui.reduce);
+        mid(x+37,99,SMALL,ui.choices.word[j],hot?BLACK:PAPER);
     }
 }
 static const char *speak_label(void){
@@ -259,28 +264,32 @@ static const char *speak_label(void){
 #endif
     return preview_line()==ui.focus+1?"STOP":"SPEAK";
 }
+static void letter_keys(void){
+    /* Two rows in physical F-to-G order, not another alphabet to navigate. */
+    static const unsigned char naturals[]={0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26};
+    for(int i=0;i<16;i++){
+        int j=naturals[i],x=8+i*14;
+        if(i<15&&naturals[i+1]==j+2)glyph(x+10,64,SMALL,'A'+j+1,ASH);
+        if(i==15){txt(x,77,"SP",FIRE);continue;}
+        glyph(x+3,77,SMALL,'A'+j,PAPER);box(x,90,12,1,STEEL);
+    }
+}
 static void voice_edit(const Line *l,int speaking){
     int same=speaking&&audio.id==ui.focus&&l->n==audio.current.line.n;
     for(int j=0;same&&j<l->n;j++)if(l->text[j]!=audio.current.line.text[j])same=0;
-    tag(INSET,5,"VOICE",PAPER);txt(66,7,"LINE",ASH);txt(96,7,id(ui.focus),PAPER);
-    end(RIGHT,7,number(l->n,1," / 64"),l->n==TEXT_LIMIT?ALERT:ASH);
-    label(INSET,29,TITLE,voices[l->profile],ui.changed==VOICE&&ui.flash?FIRE:PAPER,123);
-    right_key(33,"PRESET","VOICE");
-    if(speaking&&!same){txt(119,7,"PLAY",FIRE);txt(149,7,id(audio.id),PAPER);}
-    sentence(l,53,ui.caret[ui.focus],same,3);
-    /* The trace lives below the draft, never in the voice selector. Leave
-       three complete text rows available at the 64-character limit. */
-    if(speaking||meters[0]>.0001f){
-        int r=l->n>54?7:l->n>27?15:23;
-        strands(0,INSET,RIGHT-INSET-1,121-r,r,r<=12);
-    }
-    suggestions();
+    tag(INSET,5,"TEXT",PAPER);txt(49,7,id(ui.focus),PAPER);key(71,7,"ALGO",voices[l->profile]);
+    if(speaking&&!same)end(RIGHT,7,number(audio.id+1,2," LIVE"),FIRE);
+    else end(RIGHT,7,number(l->n,1,"/64"),l->n==TEXT_LIMIT?ALERT:ASH);
+    /* A fixed writing surface. Scroll the two text lines, never displace
+       the keyboard, word strip or its actions, even during preview. */
+    sentence(l,27,ui.caret[ui.focus],same,2);
+    letter_keys();suggestions();
     char rank[]={'1'+ui.choice,'/','0'+ui.choices.count,0};
-    pair_at(AUX,"SELECT",ui.choices.count?rank:"-","LFO","CHARS");
     const char *verb=ui.choices.count?"ADD":"-";
-    key(120-key_width("SEL",verb)/2,AUX,"SEL",verb);
+    trio(121,92,68,"SELECT",ui.choices.count?rank:"-","SEL",verb,"LFO","CHARS");
+    trio(146,92,68,"PRESETS","CURSOR","OCT-","DEL","EDIT","DONE");
     voice_controls(l);
-    three_keys("PLAY",speak_label(),"OCT-","DEL","EDIT","EXIT");
+    three_keys("PLAY",speak_label(),"SEQ",audio.run?(audio.audition==ui.focus+1?"STOP":audio.queued==BARS+ui.focus?"DROP":"QUEUE"):"BEAT","REC","PRINT");
 }
 static void voice(void){
     Line *l=&project.bank[ui.focus];int playing=(audio.run||audio.preview)&&(unsigned)audio.id<LINES;
@@ -302,22 +311,34 @@ static void voice(void){
             char s[]={alphabet[i],0};mid(x+w/2,y+3,BODY,i==SPACE_CELL?"SPACE":s,selected?BLACK:PAPER);
             if(selected&&ui.flash>80&&!ui.reduce)box(x,y+21,w,1,color(0,FIRE,ui.flash/16));
         }
-        rule(RAIL_Y);pair_at(174,"K1","CHARACTER","ALGO","CURSOR");key(94,174,"K2","ROW");
-        pair_at(197,"SEL","INSERT","EDIT","DONE");key(94,197,"OCT-","DEL");
+        rule(RAIL_Y);trio(175,68,92,"K1","CHAR","K2","ROW","PRESETS","CURSOR");
+        trio(198,68,92,"SEL","INSERT","OCT-","DEL","EDIT","DONE");
         footer("LFO","BACK TO TEXT","PLAY",speak_label());return;
     }
-    tracks();
-    txt(8,34,"LINE",ASH);txt(38,34,id(ui.focus),PAPER);txt(66,34,voices[l->profile],ASH);
+    workspace("VOICE",ui.welcome?"START":"PHRASES");
+    if(ui.welcome){
+        label(8,39,TITLE,"WRITE A LINE",PAPER,233);box(156,40,2,21,FIRE);
+        txt(8,72,"TYPE WITH THE KEYS OR PRESS EDIT",ASH);
+        key(8,101,"PLAY","SPEAK WHILE TYPING");
+        key(8,125,"REC","PRINT THE WHOLE LINE");
+        txt(8,AUX,"THEN CHOP OR MAKE A DRONE",FIRE);
+        voice_controls(l);footer("EDIT","WRITE","SEL","EXAMPLE");return;
+    }
+    key(INSET,34,"SELECT",number(ui.focus+1,2,"/8"));key(86,34,"ALGO",voices[l->profile]);
     if(audio.preview)end(RIGHT,34,"PREVIEW",FIRE);
     else if(answering)end(RIGHT,34,"ANSWER",FIRE);
     else if(playing){end(210,34,"PLAY",FIRE);end(232,34,id(audio.id),PAPER);}
-    else end(232,34,number(project.bpm,1," BPM"),ASH);
-    const Line *s=playing||answering?&audio.current.line:l;
-    if(s->n)sentence(s,53,-1,(playing||answering)&&audio.speech.playing,2);else label(8,53,1,"EDIT A NEW LINE",PAPER,233);
-    int tall=width(s->text,2)>216;stratum(tall?117:111,tall?25:31);
-    if(audio.run){txt(8,AUX,queued_line()>=0?"QUEUED":"NEXT",ASH);txt(56,AUX,id(next_line()),queued_line()>=0?FIRE:PAPER);
-        end(RIGHT,AUX,number(project.bpm,1," BPM"),ASH);}
-    else pair_at(AUX,"ARP","PHRASES","SEQ","SONG");
+    else if(!audio.run&&has_beat())right_key(34,"OCT-","BEAT");
+    else end(232,34,phrase_uses(ui.focus)?"IN SONG":l->n?"NO BAR":"EMPTY",ASH);
+    int same=playing&&!answering&&audio.id==ui.focus&&matches(l->text,audio.current.line.text);
+    if(l->n)sentence(l,53,-1,same&&audio.speech.playing,2);else label(8,53,1,"EDIT TO WRITE A LINE",PAPER,233);
+    int tall=width(l->text,2)>216;stratum(tall?108:102,tall?14:20);
+    if(audio.run){if(audio.audition==REST+1&&queued_line()<0)txt(8,127,"CHOPS + DRUMS",FIRE);
+        else {txt(8,127,queued_line()>=0?"QUEUED":"NEXT",ASH);txt(56,127,id(next_line()),queued_line()>=0?FIRE:PAPER);}
+        end(RIGHT,127,number(project.bpm,1," BPM"),ASH);}
+    else if(preview_line())pair_at(127,"REC","PRINT","OCT+","MAP");
+    else trio(127,86,56,"HOME","NEW SONG","REC","PRINT","OCT+","MAP");
+    trio(AUX,86,56,"ENV","NEW LINE","ARP","PHRASES","SEQ","SONG");
     voice_controls(l);
     if(audio.run)box(INSET,RAIL_Y,step(),1,GLASS);
     three_keys("EDIT","TYPE","SEL",preview_line()==ui.focus+1?"STOP":"SPEAK","PLAY",audio.run?"STOP":"SONG");
@@ -399,7 +420,7 @@ static void bank(void){
             label(8,194,1,l->text,PAPER,233);
         }else label(INSET,194,BODY,"SEL TO WRITE",ASH,RIGHT);
     }
-    footer("SEL","EDIT","PLAY","HEAR");
+    footer("SEL",ui.detail?"CLEAR":"EDIT","PLAY",!audio.run?"BEAT":audio.audition==focus+1?"STOP":"QUEUE");
 }
 static void morph_page(void){
     MorphView v=morph_view(ui.track,ui.param);int range=v.high-v.low;
@@ -420,7 +441,7 @@ static void morph_page(void){
     box(9,a-2,4,5,ASH);box(228,b-2,4,5,ASH);
     if(v.enabled){int x=10+220*v.position/100;box(x,60,1,86,STEEL);box(x-2,134-68*(v.value-v.low)/range,5,5,FIRE);}
     contact(FOCUS,ui.param,86,34,width(morph_names[ui.param],0),14);
-    key(8,151,"SELECT","DESTINATION");end(232,151,num(v.value),PAPER);
+    key(8,151,"SELECT","TARGET");mid(119,151,SMALL,num(v.value),PAPER);right_key(151,"OCT-",ui.detail?"HELD":"MORE");
     knob(0,"A",num(v.a),v.a-v.low,range);knob(1,"B",num(v.b),v.b-v.low,range);
     if(ui.detail){dial(2,"POS",v.position,100,"%");knob(3,"MODE",v.hold?"HOLD":"LOOP",v.hold,1);}
     else {char time[]={'0'+v.time/100,'0'+v.time/10%10,'.','0'+v.time%10,'S',0};
@@ -456,8 +477,9 @@ static void pattern_page(void){
         }
         mid(120,95,1,focus<0?"-":number(focus+1,2,""),FIRE);
         if(focus>=0&&trace->skipped)txt(8,93,"SKIP",ASH);
-        if(ui.track==1){const char *drum[]={"KICK","SNARE","HAT"};txt(8,151,drum[ui.lane],PAPER);}
-        if(part>=0)txt(8,151,pattern_scales[pattern.euclid_scale],PAPER);
+        if(ui.track==1){const char *drum[]={"KICK","SNARE","HAT"};key(8,151,"SELECT",drum[ui.lane]);}
+        if(part>=0)key(8,151,"ALGO",pattern_scales[pattern.euclid_scale]);
+        right_key(151,"OCT-",ui.detail?"HELD":"MORE");
         if(ui.detail){dial(0,"BPM",a,180,"");if(part>=0){knob(1,"PITCH",num(b),b+24,48);knob(2,"SCALE",num(c+1),c,5);}}
         else{dial(0,"STEPS",a,16,"");dial(1,"HITS",b,a,"");dial(2,"TURN",c,a,"");dial(3,"ODDS",d,100,"%");}
         footer("SEL",active?"DISABLE":"ENABLE","OCT- SEQ","ORBIT");return;
@@ -488,7 +510,7 @@ static void pattern_page(void){
                 }}
             if(tr->position>=0)box(8+14*tr->position,y-2,10,5,i==part?FIRE:PAPER);
         }
-        txt(8,151,pattern_scales[pattern.orbit_scale],PAPER);end(233,151,number(ui.orbit+1,2,""),ASH);
+        pair_at(151,"ALGO",pattern_scales[pattern.orbit_scale],"SELECT",number(ui.orbit+1,2,""));
         if(ui.detail){dial(0,"STEPS",a,16,"");dial(1,"BPM",b,180,"");dial(2,"SWING",c,50,"%");dial(3,"START",d,16,"");}
         else {knob(0,"RATE",rates[a],a,4);knob(1,"DIR",dirs[b],b,3);knob(2,"PITCH",num(c),c+24,48);knob(3,"HEAD",d?"ON":"OFF",d,1);}
         footer("SEL","CLEAR STEP","OCT- SEQ","GATE");return;
@@ -517,22 +539,52 @@ static void pattern_page(void){
 static void row(void){
     int part=ui.track-2,ref=lane_edit_ref(),playing=lane_position(ui.track);
     if(audio.ref[ui.track]!=ref)playing=-1;
-    tracks();
-    txt(7,35,ui.steps?"STEPS":"RHYTHM",PAPER);
+    if(ui.steps)workspace("STEPS",names[ui.track]);
+    else workspace("DRUMS","16 STEPS");
+    if(!ui.steps){
+        for(int j=0;j<4;j++){
+            int x=57+44*j;
+            txt(x,32,num(j+1),playing>=0&&playing/4==j?FIRE:ASH);
+            box(x+10,38,28,1,playing>=0&&playing/4==j?FIRE:LINE);
+        }
+        txt(8,32,number(ref+1,2," PAT"),ASH);
+    }else{
+    txt(7,35,project.patch[part].mode<SUB?"CHOPS":"NOTES",PAPER);
     if(lane_editor())end(233,35,number(ref+1,2," / SONG"),ASH);
     else if(audio.run&&audio.ref[ui.track]!=ref){txt(113,35,"PLAY",FIRE);txt(142,35,id(audio.ref[ui.track]),PAPER);end(233,35,"EDIT 01",ASH);}
     else {txt(164,35,"PATTERN",ASH);end(233,35,id(ref),PAPER);}
+    }
     if(ui.steps){
-        int enabled=lane_enabled(ui.track,ref);
+        int enabled=lane_enabled(ui.track,ref),cuts=project.patch[part].mode<SUB;
         for(int j=0;j<16;j++){
-            int x=8+j*14;if(!(j%4))box(x,60,1,77,LINE);else box(x,134,1,3,STEEL);
+            int x=8+j*14;if(!(j%4))box(x,cuts?78:60,1,cuts?59:77,LINE);else box(x,134,1,3,STEEL);
             int note=lane_step(ui.track,ref,0,j);
-            if(note){int y=132-note*70/49;box(x,y,11,4,playing==j?FIRE:PAPER);
+            if(note){int y=cuts?109-note*28/49:132-note*70/49;box(x,y,11,4,playing==j?FIRE:PAPER);
                 if(playing==j){box(x+5,y+5,1,high(0,137-y-5),GLASS);edge(x-1,y-2,13,8,GLASS);}}
             if(ui.changed==DRUM&&j==ui.step_key)contact(TRIGGER,j,x,122,11,12);
         }
-        ticks(143);txt(8,152,engines[project.patch[part].mode],PAPER);end(232,152,enabled?"ENABLED":"MUTED",ASH);
+        ticks(143);
+        if(project.patch[part].mode<SUB){
+            int cut=project.detail[part].slice;Slice sl=slice_info(part,cut);
+            key(8,59,"ALGO","CUT");label(75,58,BODY,!cut?"WHOLE":sl.name?sl.name:"SLICE",FIRE,190);
+            end(RIGHT,59,sl.syllable?number(sl.syllable,1," SYL"):num(cut>SLICES?cut-SLICES:cut),PAPER);
+            for(int j=0;j<16;j++){
+                int v=lane_slice(ui.track,ref,j),x=8+j*14;
+                if(lane_step(ui.track,ref,0,j))mid(x+5,118,0,v?num(v>SLICES?v-SLICES:v):"*",playing==j?FIRE:PAPER);
+            }
+            txt(8,AUX,ui.detail?"WHITE KEYS  ERASE":"WHITE KEYS  SET CUT",ASH);
+            if(ui.detail)right_key(AUX,"ENV","UNDO");
+            else if(lane_editor())right_key(AUX,"EDIT","BACK");
+            else right_key(AUX,"EDIT","NEW LINE");
+        }else{txt(8,152,engines[project.patch[part].mode],PAPER);end(232,152,enabled?"ENABLED":"MUTED",ASH);}
         dial(0,"BPM",project.bpm,180,"");knob(1,"NOTE",num(ui.note),ui.note+24,48);
+        if(cuts){
+            int mode=project.patch[part].mode;
+            knob(2,"WARP",engines[mode],mode,STRETCH);
+            Strip *s=&project.mix.channel[ui.track];
+            if(s->flags&BYPASS)knob(3,"SPACE","BYPASS",s->plate,100);
+            else dial(3,"SPACE",s->plate,100,"%");
+        }
         if(project.patch[part].mode==SUB){
             Sound v=library.synth[part][ref];int index=v.phrase&63;
             const char *role[]={"BASS","KEYS","BED"};
@@ -540,7 +592,8 @@ static void row(void){
             if(index)txt(76,152,role[(index-1)%3],PAPER);
             knob(2,"PART",index?num(index):"--",index,PART_LINES);knob(3,"VOICE",timbres[tone_id(v)],tone_id(v),TIMBRES-1);
         }
-        footer("SEL",enabled?"MUTE":"ENABLE","SEQ","BACK");
+        if(cuts)three_keys("SEL",enabled?"MUTE":"ON","SEQ","BACK","PLAY",audio.run?"STOP":lane_editor()?"SONG":"BEAT");
+        else footer("SEL",enabled?"MUTE":"ENABLE","SEQ","BACK");
     }else{
         const char *lanes[]={"KICK","SNARE","HAT"};
         for(int i=0;i<3;i++){
@@ -548,9 +601,9 @@ static void row(void){
             if(ui.lane==i){cap(7,y,44,16,FIRE,0);txt(11,y+2,lanes[i],BLACK);contact(FOCUS,i,7,y,44,16);}
             else txt(11,y+2,lanes[i],ASH);
             for(int j=0;j<16;j++){
-                int x=58+j*11,on=lane_step(1,ref,i,j),hit=playing==j;
-                if(on)box(x,y+3+(on==1?4:0),8,on==1?7:11,hit?FIRE:on==1?ASH:PAPER);
-                else box(x+3,y+8,2,2,hit?FIRE:j%4?STEEL:ASH);
+                int x=57+(j/4)*44+(j%4)*10,on=lane_step(1,ref,i,j),hit=playing==j;
+                edge(x,y,8,16,hit?FIRE:ui.lane==i?STEEL:LINE);
+                if(on)box(x+1,y+1+(on==1?6:0),6,on==1?8:14,hit?FIRE:on==1?ASH:PAPER);
                 if(hit)box(x,y,8,2,FIRE);
                 if(ui.changed==DRUM&&j==ui.step_key&&ui.lane==i)contact(TRIGGER,j,x,y+3,8,11);
                 int behind=(playing-j)&15;
@@ -563,13 +616,14 @@ static void row(void){
         }
         Beat b=library.drum[ref];int fill=fill_state();
         if(pattern.drum[ui.lane])txt(8,AUX,"EUCLID",FIRE);
-        else txt(8,AUX,"WHITE KEYS  STEPS",ASH);
+        else txt(8,AUX,"WHITE KEYS  TOGGLE",ASH);
         if(fill){cap(150,AUX-2,82,16,fill==2?FIRE:BLACK,0);mid(191,AUX,0,fill==2?"FILL LIVE":"FILL QUEUED",fill==2?BLACK:FIRE);}
-        else if(lane_editor())key(171,AUX,"EDIT","BACK");
-        else if(ui.undo)key(147,AUX,"OCT- ENV","UNDO");
+        else if(lane_editor())right_key(AUX,"EDIT","BACK");
+        else if(ui.undo)right_key(AUX,"OCT- ENV","UNDO");
         dial(0,"BPM",project.bpm,180,"");knob(1,"STYLE",styles[b.style],b.style,STYLES);
         knob(2,"PART",parts[b.part],b.part,PARTS-1);knob(3,"KIT",kits[b.kit],b.kit,KITS-1);
-        footer("SELECT","LANE",audio.run?"SEQ":"PLAY",fill?"CANCEL":audio.run?"FILL":"START");
+        if(!lane_editor()&&empty_drums())footer("SELECT","LANE","SEL","ADD BEAT");
+        else footer("SELECT","LANE",audio.run?"SEQ":"PLAY",fill?"CANCEL":audio.run?"FILL":"START");
     }
 }
 static void project_page(void){
@@ -617,8 +671,8 @@ static void sources_page(void){
 }
 static void recording_page(void){
     int dst=audio.record;if(dst<0||dst>=SLOTS)return;
-    const Take *t=recording();int extent=t->n*220/CAP;
-    head(feed==-2?"RESAMPLE":feed==-1||feed==-3?"RECORD":"REBAKE","REC");box(ui.power?174:198,10,7,7,ALERT);
+    const Take *t=recording();int length=print_length(),total=length?length:CAP,extent=low(220,t->n*220/total);
+    head(length?"PRINT LINE":feed==-2?"RESAMPLE":feed==-1||feed==-3?"RECORD":"REBAKE","REC");box(ui.power?174:198,10,7,7,ALERT);
     const char *input=feed==SOURCE_FEED?"SOURCE":feed==-1?"VOICE CLEAN":feed==-2?"MIX + FX":feed==-3?"USB AUDIO":feed==GROUP_FEED?"SELECTED TRACKS":feed==DRUM_FEED?"DRUMS":names[feed+2];
     label(7,36,BODY,input,PAPER,165);end(208,38,"TO",ASH);tag(216,35,names[dst+2],FIRE);
     for(int x=0;x<=220;x+=11){
@@ -644,7 +698,7 @@ static void recording_page(void){
     for(int j=0;j<4;j++)box(7+extent+j,61+j,7-j*2,1,ALERT);
     strands(TRACE_REC,10,220,171,18,1);
     if(feed==-2)txt(8,196,ui.include?"DRY VOICE IN":"DRY VOICE OUT",ASH);
-    end(232,196,number((CAP-(int)t->n)*2000/CAP,1," MS"),PAPER);
+    end(232,196,number(take_ms(t,high(0,total-(int)t->n)),1," MS"),PAPER);
     if(audio.level>.95f)end(232,53,"PEAK",ALERT);
     if(feed>=0||feed==GROUP_FEED||feed==DRUM_FEED){
         int x=8;
@@ -670,7 +724,7 @@ static void source_wave(int i,const Take *t,const Head *h,Slice sl,int active){
     int pos=active?(int)h->pos:sl.lo+(sl.hi-sl.lo-1)*p->grain[0]/100;
     int at=source_x(pos,n),a=0,b=0;
     if(p->mode==GRAIN){
-        int half=(int)((active?h->rate:.25f)*p->grain[1]*(RATE/2000.f));
+        int half=(int)((active?h->rate:1.f/take_stride(t))*p->grain[1]*(RATE/2000.f));
         Slice playing=active?slice_info(i,h->slice):sl;
         int spread=(playing.hi-playing.lo)*p->grain[3]/200;
         a=source_x(high(playing.lo,pos-half),n);b=source_x(low(playing.hi,pos+half),n);
@@ -711,7 +765,8 @@ static void instrument(void){
     const Take *t=takes+slots[i];int n=t->n;
     if(p->mode<SUB&&n){
         int changed=ui.flash&&(ui.changed==SELECT||ui.changed==EDIT)&&!ui.detail;
-        tag(INSET,5,engines[p->mode],changed?ICE:FIRE);txt(79,7,"TRACK",ASH);txt(115,7,names[ui.track],PAPER);
+        tag(INSET,5,names[ui.track],changed?ICE:FIRE);label(35,5,BODY,engines[p->mode],PAPER,106);
+        for(int q=0;q<3;q++)box(111+q*12,10,9,6,q==i?FIRE:takes[slots[q]].n?ASH:LINE);
         end(RIGHT,7,active?(p->mode==GRAIN&&p->freeze?"FROZEN":"PLAYING"):"STOPPED",active?FIRE:ASH);
     }else{
         tracks();label(7,34,1,engines[p->mode],PAPER,119);
@@ -732,34 +787,54 @@ static void instrument(void){
                 knob(2,"CHORD",voicings[c],c,3);knob(3,"CYCLE",periods[d],d,3);
                 footer("SEL",synth_frozen(i)?"THAW":"FREEZE","OCT+ REC","BAKE");return;
             }
-            key(8,AUX,"ALGO","VOICE");key(171,AUX,"OCT-","MORE");
+            pair_at(AUX,"ALGO","VOICE","OCT-","MORE");
         }
         int voice=p->mode==SUB?tone_dial(i,0,0):-1;
         const char *k[]={"TONE",voice==ONDES?"VIB":voice>=TAPE_STR?"WEAR":voice>=0&&tone_dial(i,0,1)?"RISE":"DECAY","GLIDE",voice==ONDES?"EXPR":"GAIN"};
         for(int j=0;j<4;j++)dial(j,k[j],project.part[i].macro[j],127,"");
         footer("SEL",active?"STOP":"HEAR","SEQ","STEPS");return;
     }
-    if(!n){mid(120,75,1,"EMPTY TRACK",PAPER);
-        key(8,118,"REC","CAPTURE VOICE");key(8,144,"SELECT","CHOOSE ENGINE");
+    if(!n){
+        box(0,0,240,240,BLACK);workspace("SAMPLER",names[ui.track]);
+        for(int j=0;j<3;j++){
+            int x=8+76*j;const Take *slot=&takes[slots[j]];
+            edge(x,32,72,48,i==j?FIRE:LINE);mid(x+36,36,BODY,names[2+j],i==j?FIRE:PAPER);
+            mid(x+36,59,SMALL,slot->n?number(take_ms(slot,slot->n),1," MS"):"EMPTY",ASH);
+        }
+        txt(8,92,"LINE",ASH);txt(40,92,id(ui.focus),PAPER);
+        const Line *l=&project.bank[ui.focus];
+        label(8,110,BODY,l->n?l->text:"WRITE ON VOICE FIRST",PAPER,RIGHT);
+        key(8,143,"SELECT","CHOOSE ENGINE");
 #ifdef BOARD
-        key(8,170,"OCT- REC","USB AUDIO");
+        key(8,171,"OCT- REC","USB AUDIO");
 #endif
-        footer("PLAY","SONG","HOME","BACK");return;}
+        if(!l->n&&!audio.run)footer("HOME","VOICE","SELECT","MODE");
+        else footer("HOME","VOICE","REC",audio.run?"LIVE":"PRINT LINE");return;}
     Slice sl=slice_info(i,d->slice);
     int x=label(8,27,BODY,d->slice?(sl.name?sl.name:"SLICE"):t->origin.n?t->origin.text:"TAKE",PAPER,146);
     if(sl.syllable)txt(x+4,30,num(sl.syllable),FIRE);
     else if(d->slice&&!sl.name)txt(x+4,30,num(d->slice),FIRE);
-    end(RIGHT,29,number(n*2000/CAP,1," MS"),ASH);
+    end(RIGHT,29,number(take_ms(t,n),1," MS"),ASH);
     source_wave(i,t,h,sl,active);
+    if(atmosphere(i)){
+        static const char *names_bed[]={"","AURA","HOLLOW","STATIC"};
+        box(7,3,226,21,BLACK);tag(8,5,"DRONE",FIRE);txt(60,7,names[ui.track],PAPER);
+        key(77,7,"SELECT",names_bed[atmosphere(i)]);
+        end(RIGHT,7,active?"HELD":"OFF",active?FIRE:ASH);
+        pair_at(AUX,"ALGO","SLICE","OCT+ REC","BAKE");
+        dial(0,"POS",p->grain[0],100,"%");knob(1,"PITCH",number(p->pitch-24,1," ST"),p->pitch,48);
+        dial(2,"WIDTH",p->grain[3],100,"%");dial(3,"SPACE",project.mix.channel[ui.track].plate,100,"%");
+        footer("SEL",active?"STOP":"HEAR","OCT+","DRY CLIP");return;
+    }
     if(p->mode==CLIP){
-        key(8,AUX,ui.detail?"SELECT":"ALGO","SLICES");
-        end(RIGHT,AUX,d->auto_gain?"AUTO GAIN":"MANUAL GAIN",ASH);
+        if(!ui.detail)trio(AUX,74,68,"ALGO","SLICES","OCT+","DRONE","SEQ",can_chop()?"CHOP":"STEPS");
+        else {key(INSET,AUX,"SELECT","SLICES");end(RIGHT,AUX,d->auto_gain?"AUTO GAIN":"MANUAL GAIN",ASH);}
         if(ui.detail){
             dial(0,"IN",sl.lo,n,"");dial(1,"OUT",sl.hi,n,"");dial(2,"FADE",d->fade,140,"MS");knob(3,"AUTO",d->autoplay?"PLAY":"OFF",d->autoplay,1);
             footer("EDIT",d->auto_gain?"MANUAL":"AUTO GAIN","SEL","HEAR");return;
         }
         const char *loop[]={"ONCE","LOOP","REV","BOUNCE"};
-        dial(0,"IN",sl.lo*2000/CAP,n*2000/CAP,"MS");dial(1,"OUT",sl.hi*2000/CAP,n*2000/CAP,"MS");
+        dial(0,"IN",take_ms(t,sl.lo),take_ms(t,n),"MS");dial(1,"OUT",take_ms(t,sl.hi),take_ms(t,n),"MS");
         knob(2,"LOOP",loop[p->trim[2]],p->trim[2],3);dial(3,"GAIN",sampler_gain(i),127,"");
     }else{
         if(p->mode==GRAIN){
@@ -774,7 +849,7 @@ static void instrument(void){
         }else{
             int q=stretch_quality[i];
             int source=active?bound((int)h->pos,0,n):p->trim[2]==2?sl.hi:sl.lo;
-            txt(8,AUX,"SRC",ASH);txt(35,AUX,number(source*2000/CAP,1," MS"),ICE);
+            txt(8,AUX,"SRC",ASH);txt(35,AUX,number(take_ms(t,source),1," MS"),ICE);
             txt(143,AUX,"OUT",ASH);end(RIGHT,AUX,number(active?h->played/441*10:0,1," MS"),PAPER);
             knob(0,"RATIO",number(8<<p->ratio,1,"X"),p->ratio,2);knob(1,"QUAL",q==0?"AUTO":q==1?"ECO":"HIGH",q,2);
             knob(2,"PITCH",number(p->pitch-24,1," ST"),p->pitch,48);
@@ -783,12 +858,7 @@ static void instrument(void){
     }
     const char *verb=active?(p->mode==GRAIN?(p->freeze?"RELEASE":"FREEZE"):"STOP"):"HEAR";
     const char *right=p->mode==STRETCH?"OCT+ REC":"OCT-",*what=p->mode==STRETCH?"BAKE":"MORE";
-    /* Leave a clear four-pixel gutter on each side of the rotary legend. */
-    int left=p->mode==STRETCH?62:76,rotary=66,gap=4;
-    action_cell(INSET,left,"SEL",verb);
-    action_cell(INSET+left+gap,rotary,"SELECT","MODE");
-    int start=INSET+left+rotary+2*gap;
-    action_cell(start,RIGHT-start,right,what);
+    trio(ACTION_Y,p->mode==STRETCH?56:74,p->mode==STRETCH?86:68,"SEL",verb,"SELECT","MODE",right,what);
 }
 static void mixer(void){
     Mixer *m=&project.mix;Strip *s=&m->channel[ui.track];
@@ -815,10 +885,11 @@ static void mixer(void){
         else txt(130,190,"SELECTED ONLY",ASH);
         footer("SEL",ui.sources&(1<<ui.track)?"REMOVE":"ADD","REC","BAKE");return;
     }
-    pair_at(AUX,"EDIT","SOURCES","OCT+ REC","VOICE");
+    pair_at(AUX,"EDIT","SOURCES","OCT+ REC",ui.include?"NO VOICE":"+ VOICE");
     dial(0,"LEVEL",s->level,100,"%");knob(1,"PAN",s->pan==100?"MID":number(mag(s->pan-100),1,s->pan<100?"L":"R"),s->pan,200);
     dial(2,"DELAY",s->delay,100,"%");dial(3,"PLATE",s->plate,100,"%");
-    footer("SEL",s->flags&MUTED?"UNMUTE":"MUTE","OCT+ SEL","SOLO");
+    if(ui.detail)footer("SEL","CLEAR SOLO","OCT-","HELD");
+    else footer("SEL",s->flags&MUTED?"UNMUTE":"MUTE","OCT+ SEL",s->flags&SOLOED?"UNSOLO":"SOLO");
 }
 static void effects(void){
     Mixer *m=&project.mix;Strip *s=m->channel+ui.track;
@@ -883,9 +954,9 @@ static void roster_page(const Session *r){
         if(s==PEER_PENDING)txt(8,175,"EXIT TO APPROVE",FIRE);
         else if(s==PEER_SYNC)txt(8,175,c->ready?"ACQUIRING CLOCK":"WAIT FOR GUEST",ICE);
         else{txt(8,175,"DRIFT",ASH);txt(46,175,number(c->skew,1," FRAMES"),ICE);}
-        key(142,175,"ENV","REMOVE");
+        right_key(175,"ENV","REMOVE");
     }else txt(8,175,"AVAILABLE SEAT",ASH);
-    key(8,198,"SELECT","SEAT");key(142,198,"OCT+","KEY");
+    pair_at(198,"SELECT","SEAT","OCT+","KEY");
     footer("ARP","LOG","HOME","BACK");
 }
 static void session_confirm(const Session *r){
@@ -905,7 +976,7 @@ static void approval_page(const Duet *d){
     if(host&&!guest)for(int i=0;i<DUET_CLIENTS;i++)if(duet_state(d,i)==PEER_SYNC){guest=d->clients[i].label;break;}
     head("PAIR",host?"HOST":"GUEST");
     txt(8,37,"GUEST",ASH);txt(51,37,guest?person(guest):"-",PAPER);
-    if(host)key(137,37,"ARP","ROSTER");
+    if(host)right_key(37,"ARP","ROSTER");
     mid(120,72,SMALL,"MATCH BOTH SCREENS",ASH);
     mid(120,94,TITLE,number((d->self^d->peer)&4095u,4,""),PAPER);
     mid(120,136,BODY,approve?"APPROVE PLAYER?":host?"WAIT FOR GUEST":"WAIT FOR HOST",FIRE);
@@ -951,6 +1022,12 @@ static void session_clock(const Session *r){
         end(232,34,number(d->rtt*10/441,1," MS RTT"),ASH);
         txt(8,53,d->request?"WAIT FOR DOWNBEAT":d->live?"JOIN ON A BAR":d->willing?"WAIT FOR START":"PRESS PLAY WHEN READY",PAPER);
     }
+}
+static void share_row(int host,int copy){
+    const char *verb=log_shared()?"UNSHARE":"SHARE";
+    const char *button=host?"ARP":"EDIT",*target=host?"ROSTER":"LEAVE";
+    if(copy)trio(197,74,72,"REC",verb,"SEL","COPY",button,target);
+    else pair_at(197,"REC",verb,button,target);
 }
 static void session_page(void){
     Session *r=&session;Duet *d=&r->sync;
@@ -999,7 +1076,7 @@ static void session_page(void){
             }
             if(!host){
                 mid(120,155,SMALL,"K1-K4   SET CHARACTERS",ASH);
-                key(8,181,"SELECT","GROUP");key(136,181,"OCT-","DEL");
+                pair_at(181,"SELECT","GROUP","OCT-","DEL");
                 footer("HOME","BACK","SEL",r->group==2?"JOIN":"NEXT");return;
             }
             mid(120,173,0,number(free_seats(d),1," SLOTS FREE"),ASH);
@@ -1034,14 +1111,12 @@ static void session_page(void){
         strands(0,8,223,131,12,1);
         pair_at(AUX,"K2",voices[d->answer_voice],"K3",answer_shapes[d->answer_shape]);
         rule(166);
-        if(d->answer||(line&&line->creator!=d->me&&line->ref>d->floor))key(8,175,"LFO",d->answer?"CANCEL":"ANSWER");
+        if(d->answer||(line&&line->creator!=d->me&&line->ref>d->floor))cell_at(INSET,175,PAIR_W,"LFO",d->answer?"CANCEL":"ANSWER");
         else if(d->answer_live)txt(8,175,"ANSWER LIVE",FIRE);
-        else if(total>1)key(8,175,"SELECT","LOG");
+        else if(total>1)cell_at(INSET,175,PAIR_W,"SELECT","LOG");
         else if(line&&line->ref<=d->floor)txt(8,175,"RESHARE FIRST",ASH);
-        right_key(175,"ENV","FILL");
-        key(8,197,"REC",log_shared()?"UNSHARE":"SHARE");
-        if(!d->answer&&line&&line->creator!=d->me)key(96,197,"SEL","COPY");
-        if(host)right_key(197,"ARP","ROSTER");else right_key(197,"EDIT","LEAVE");
+        cell_at(RIGHT-PAIR_W,175,PAIR_W,"ENV","FILL");
+        share_row(host,!d->answer&&line&&line->creator!=d->me);
         if(host)three_keys("SEQ","BREAK","FX","DROP","PLAY","STOP");
         else footer("HOME","BACK","PLAY","STOP");
         return;
@@ -1058,9 +1133,7 @@ static void session_page(void){
     rule(148);txt(8,153,"LINE",ASH);txt(41,153,id(ui.focus),PAPER);
     end(232,153,d->failed?"REFUSED":d->out.verb?"PENDING":log_shared()?"SHARED":r->copied?"COPIED / PRIVATE":"PRIVATE",FIRE);
     label(8,169,SMALL,project.bank[ui.focus].text,PAPER,230);
-    key(INSET,197,"REC",log_shared()?"UNSHARE":"SHARE");
-    if(total&&log_creator(scroll)!=log_me())key(96,197,"SEL","COPY");
-    if(host)right_key(197,"ARP","ROSTER");else right_key(197,"EDIT","LEAVE");
+    share_row(host,total&&log_creator(scroll)!=log_me());
     const char *play=d->armed?"STOP":host?"START":d->request?0:d->live?"JOIN LIVE":d->willing?"UNREADY":"READY";
     const char *button=host?"OCT+":"HOME",*verb=host?"KEY":"BACK";
     if(play&&(!host||d->armed||duet_ready_count(d)))footer(button,verb,"PLAY",play);
@@ -1101,8 +1174,52 @@ static void message(void){
             footer("HOME","CANCEL","OCT- SEL","CONFIRM");
         }return;
     }
+    if(ui.notice==READY&&ui.track>=2){
+        box(138,4,96,19,BLACK);end(RIGHT,7,"TAKE READY",FIRE);return;
+    }
     const char *words[]={"","PROJECT SAVED","SAVE FAILED","PROJECT LOADED","FULL","NO SIGNAL","TAKE READY","BUSY","PLAY FIRST","LIMIT","LINE CUT","","TYPE A LINE"};
     if(ui.notice>0&&ui.notice<=NO_WORDS)status_line(words[ui.notice],FIRE);
+}
+/* A momentary reference, not a second selection cursor. The first card
+   follows the current task; the others cover routes off that page. */
+static void control_map(void){
+    static const char *const cards[][7]={
+        {"SPEECH","SELECT    CHOOSE LINE","ALGO      CHANGE VOICE","ENV       WRITE NEW LINE","EDIT      CHANGE WORDS","SEL       SPEAK ONCE","REC       CAPTURE TO CLIP"},
+        {"FIND A PAGE","PRESET    TRACK FROM HOME","ARP       PHRASES ON VOICE","SEQ       SONG ON VOICE","GLO       MIXER","FX        FILTER / DELAY / PLATE","LFO       MORPH ON TRACK"},
+        {"MAKE A BEAT","EDIT      WRITE ON VOICE","SEQ       LOOP DRAFT WITH BEAT","ARP       ADD DRAFT AS NEW BAR","PRESET    DRUMS FROM HOME","SELECT    KICK / SNARE / HAT","WHITE     TOGGLE STEPS"},
+        {"TOOLS","OCT+ ARP     SOURCES","OCT+ EDIT    SCOPE","OCT+ SAVE    PROJECTS","OCT- GLO     SESSION","OCT+ FX      CLOCK","OCT+ HOME    USB ROLE"},
+        {"WRITE","KEYS      A-Z THEN SPACE","PRESETS   MOVE CURSOR","ALGO      CHANGE VOICE","OCT- ENV  UNDO","ARP       ADD LINE TO SONG","SEQ       LOOP WITH BEAT"},
+        {"ARRANGE","SELECT    ROW   PRESET  TRACK","K1        CHOOSE LINE OR PART","ALGO      SECTION NAME","LFO       LOOP SONG","OCT- FX   PAUSE ROW","OCT- ENV  UNDO"},
+        {"PHRASES","SELECT    CHOOSE LINE","SEL       WRITE OR EDIT","PLAY      LOOP WITH BEAT","ENV       COPY TO FREE LINE","OCT- SEL  CLEAR WITH REVIEW","OCT- ENV  UNDO"},
+        {"RHYTHM","SELECT    DRUM LANE","WHITE     TOGGLE STEPS","K2 K3     REPLACE PATTERN","K4        CHANGE KIT ONLY","OCT- ENV  UNDO","OCT- SEQ  EUCLID"},
+        {"PLAY A TAKE","SELECT    CLIP / GRAIN / STRETCH","ALGO      WORD OR SYLLABLE","SEL       PLAY / FREEZE GRAIN","OCT-      MORE CONTROLS","SEQ       WRITE STEPS","OCT+ REC  BAKE TO NEXT TAKE"},
+        {"SYNTH","SELECT    ENGINE","ALGO      SYNTH VOICE","OCT-      MORE CONTROLS","SEQ       WRITE STEPS","ENV       ENVELOPE","ARP       ARPEGGIATOR"},
+        {"SEQUENCE","PRESET    TRACK","OCT- SEQ  EUCLID / ORBIT / GATE","OCT+ SEL  ACTIVATE RUNNER","ENV       ENVELOPE ON A B C","ARP       ARPEGGIATE ON A B C","EDIT      BACK"},
+        {"MIX","SELECT    CHANNEL","SEL       MUTE OR UNMUTE","OCT+ SEL  SOLO","OCT- SEL  CLEAR ALL SOLOS","REC       MIX WITH EFFECTS","EDIT      PRINT CHOSEN TRACKS"},
+        {"EFFECTS","PRESET    CHANNEL","SELECT    EFFECT","OCT-      DELAY OR PLATE DETAIL","SEL       BYPASS OR FREEZE PLATE","GLO       MIXER","HOME      VOICE"},
+        {"MORPH","PRESET    CHANNEL","SELECT    TARGET","EDIT      SET A","OCT- EDIT  SET B","OCT- SEL  HOLD OR RELEASE","LFO       BACK"},
+        {"SOURCES","SELECT    BROWSE","SEL       AUDITION","EDIT      FAVOURITE","OCT-      MONITOR CONTROLS","REC       RECORD DRY SOURCE","HOME      BACK"},
+        {"PRINT PARTS","SELECT    CHANNEL","SEL       INCLUDE OR REMOVE","K1        DESTINATION","K2        LEVEL","REC       PRINT BEFORE RETURNS","HOME      CANCEL"},
+        {"STEPS","WHITE     SET OR TOGGLE STEP","OCT- KEY  ERASE A CLIP STEP","ALGO      SLICE OR SYNTH VOICE","SEL       ENABLE OR MUTE","OCT- ENV  UNDO","SEQ       BACK"}
+    };
+    int i=ui.map-1;
+    if(!i)i=browser.open?14:ui.routing?15:ui.morph?13:ui.pattern?10:ui.bus==1?11:ui.bus?12:
+        ui.song?5:ui.bank?6:ui.steps?16:ui.track==1?7:ui.track>=2?(project.patch[ui.track-2].mode<SUB?8:9):ui.edit?4:0;
+    head(cards[i][0],number(ui.map,1," / 4"));
+    for(int j=1;j<=6;j++){
+        const char *s=cards[i][j];char k[12];int n=0,y=15+25*j;
+        while(n<11&&s[n]&&!(s[n]==' '&&s[n+1]==' ')){k[n]=s[n];n++;}
+        k[n]=0;s+=n;while(*s==' ')s++;
+        control(INSET,y,RIGHT-INSET,64,k,s);
+    }
+    rule(190);mid(120,196,SMALL,"BOTH OCTAVES   PANIC",ASH);
+    footer("SELECT","PAGE","OCT+",
+#ifdef BOARD
+        "RELEASE"
+#else
+        "BACK"
+#endif
+    );
 }
 static uint16_t *compose_band(unsigned ms,int offset){
     top=offset;now=ms&0x7fffffffu;
@@ -1124,6 +1241,7 @@ static uint16_t *compose_band(unsigned ms,int offset){
     box(0,0,240,240,0);
     if(ms>=STARTUP_MS)ui.skip=1;
     if(!ui.skip&&(ui.reduce||ms<HANDOFF_MS)){boot(now);return pixels;}
+    if(ui.map&&audio.record<0){control_map();return pixels;}
 #ifdef RAMBLE_LINK
     if(session.page){session_page();residue();return pixels;}
     if(session.sync.role){box(0,0,240,1,LINE);box(0,0,session.sync.locked?step():9,2,session.sync.left?ALERT:FIRE);}

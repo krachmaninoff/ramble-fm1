@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 BUILD=Path(__file__).resolve().parents[1]/'build'
 VERSION=package.version()
 LENGTH={'afterimage':960,'tour':1320,'relay':1020,'demo':1260,'arrangement':720,'showcase':1620,'solo':768,
-        'linked':390,'handoff':600,'band':600,'ensemble':960,'lens':225}
+         'linked':390,'handoff':600,'band':600,'ensemble':960,'lens':225,'first':12}
 
 def frame(src,index):
     width=480 if src in ('linked','handoff') else 240
@@ -20,7 +20,8 @@ def frame(src,index):
         return Image.frombytes('RGB',(width,240),raw.read(stride),'raw','BGR;16')
 
 SHOTS=[
-    ('Signature','relay',178,'Press any key to skip the silent opening.'),
+    ('Signature','relay',69,'Press any key to skip the silent opening.'),
+    ('Start','first',0,'Start empty with EDIT. SEL loads the optional example.'),
     ('Voice','band',80,'SEL previews one line. PLAY starts the song. While typing, PLAY previews.'),
     ('Suggestions','relay',312,'Type at the cursor. Turn SELECT to browse. SEL accepts the highlighted word.'),
     ('Characters','relay',366,'K1 picks a character. K2 moves a row. SEL inserts. LFO returns to suggestions.'),
@@ -28,8 +29,11 @@ SHOTS=[
     ('Song','demo',1020,'OCT+ queues the selected row for the next bar.'),
     ('Drums','band',44,'SEQ plays a one-shot fill during playback.'),
     ('Steps','band',155,'K3 writes a part. White keys edit the notes.'),
-    ('Record','relay',559,'REC captures clean speech into a take.'),
-    ('Clip','relay',621,'K1 and K2 set the edges. K3 sets loop mode.'),
+    ('Print','first',4,'REC on Voice prints the selected line from the start.'),
+    ('Record','relay',559,'OCT+ with REC on Voice catches live speech.'),
+    ('Clip','first',5,'K1 and K2 set the edges. K3 sets loop mode.'),
+    ('Chop','first',6,'SEQ on a fresh clip starts a beat. ALGO picks the next cut.'),
+    ('Drone','first',9,'Tap OCT+ on a clip. SELECT changes the sustained texture.'),
     ('Grain','relay',734,'SEL pins the read position. The grains keep playing.'),
     ('Stretch','relay',860,'K1 sets time. K3 and K4 tune independently.'),
     ('Synth','ensemble',275,'Turn ALGO to choose one of 32 voices.'),

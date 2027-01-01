@@ -237,7 +237,14 @@ static void shift_rows(int at,int end,int dir,SongRow replacement){
 }
 Browser browser;
 static const Browser factory_browser={.length=2,.level=2,.pan=1};
+static int print_samples;
+static float print_sum;
+static struct {
+    Patch patch;uint8_t mode,scan,mix,gap,fade,send,delay,style;
+} bed[SLOTS];
+int print_length(void){return audio.record>=0&&feed==-1?print_samples:0;}
 static void reset(const Morph *routes){
+    __builtin_memset(bed,0,sizeof bed);
     __builtin_memset(&drums,0,sizeof drums);drum_bar(0);
     scope_reset();
     voice_scope_reset();
@@ -251,10 +258,10 @@ static void reset(const Morph *routes){
     morph_reset(routes);
     audio=(Audio){.id=-1,.seed=73,.record=-1,.queued=-1,.repeat=1};
     ui=(Panel){.changed=-1,.replace=-1};spare=SLOTS;
-    takes[spare].n=0;
+    takes[spare].n=0;print_samples=0;
     for(int i=0;i<SLOTS;i++){
         slots[i]=i;
-        if(!takes[i].n){takes[i].origin=(Line){0};takes[i].cuts=(Cuts){0};takes[i].peak=0;}
+        if(!takes[i].n){takes[i].origin=(Line){0};takes[i].cuts=(Cuts){0};takes[i].peak=takes[i].stride=0;}
     }
     for(int i=0;i<LINES;i++){prepare(i);ui.caret[i]=project.bank[i].n;}
     hints();
@@ -284,6 +291,15 @@ void init(void){
     sampler_reset(1);mix_default(&project.mix);
     reset(0);
 }
+/* The example remains a deliberate load and a deterministic test fixture.
+   New instruments open on an assigned but unwritten first line. */
+void empty_project(void){
+    init();project.length=1;project.order[1]=REST;
+    __builtin_memset(project.drums,0,sizeof project.drums);
+    for(int j=0;j<2;j++){project.bank[j]=blank;prepare(j);ui.caret[j]=0;}
+    hints();ui.welcome=1;
+}
+int empty_drums(void){return !nonzero(project.drums,sizeof project.drums)&&!nonzero(pattern.drum,sizeof pattern.drum);}
 /* One edit touches at most one bank entry and one occurrence. Insertion
    stores only its displaced blank; undo shifts the intact tail back. */
 enum { HISTORY=8 };
@@ -323,6 +339,13 @@ static void remember_pattern(int t,int id,int song){
         c->notes=read_notes(t-2,id);c->tone=library.synth[t-2][id];
         if(ui.changed==ACCEPT)c->mode=pattern.mode[t-2];
     }
+}
+static void add_pulse(void){
+    if(!empty_drums())return;
+    remember_pattern(1,0,0);
+    project.drums[0][0]=2;project.drums[0][10]=1;
+    project.drums[1][8]=1;
+    project.drums[2][3]=project.drums[2][7]=project.drums[2][13]=1;
 }
 static void insert_pause(void){
     int end=project.length;
@@ -525,7 +548,7 @@ static void finish(void){
         if(c->at[c->count]<c->at[c->count-1]+3){--c->count;c->at[c->count]=t->n;}
     }
     if(!c->count)divisions(c,t->n);
-    pattern_forget(dst);heads[dst].running=0;project.patch[dst].mode=CLIP;
+    texture_off(dst);pattern_forget(dst);heads[dst].running=0;project.patch[dst].mode=CLIP;
     Detail *d=&project.detail[dst];d->slice=d->fine[0]=d->fine[1]=0;
     /* A replacement invalidates cut numbers even in dormant patterns,
        the running snapshot and pending undo entries. Keep their pitches. */
@@ -541,10 +564,8 @@ static void finish(void){
 const int32_t *record_usb;
 #endif
 static int occupied(int i){
-    if(takes[slots[i]].n||heads[i].running)return 1;
-    if(project.patch[i].mode<SUB)return 0;
-    return project.part[i].enabled||pattern.mode[i]||nonzero(library.synth[i],sizeof library.synth[i])||
-           nonzero(lanes.notes[i],sizeof lanes.notes[i]);
+    /* A synth track doesn't become a free destination when its tail ends. */
+    return takes[slots[i]].n||heads[i].running||project.patch[i].mode>=SUB;
 }
 static void choose_destination(void){
     int fallback=-1;
@@ -588,9 +609,17 @@ static void preview_block(void){
     audio.speech.profile=audio.current.line.profile;
     audio.preview=audio.speech.playing?request:0;
 }
-static void capture(int source){
+static uint8_t compact_sample(int v){
+    unsigned sign=v<0?128:0,mag=(v<0?-v:v)+132,e=0;
+    if(mag>32767)mag=32767;
+    while(mag>=256){mag>>=1;++e;}
+    return sign|(e<<4)|((mag>>3)&15);
+}
+static void capture_route(int source,int whole){
     if(audio.record>=0){finish();return;}
-    if((source==-1&&!audio.run&&!preview_line())||(source==DRUM_FEED&&!audio.run)||(source==-2&&!audio.run&&!sounding())||(source>=0&&!heads[source].running)){notice(EMPTY);return;}
+    int from_start=source==-1&&(whole>0||(!whole&&voice_page()&&(ui.edit||(!audio.run&&!preview_line())||audio.audition==REST+1)));
+    if(from_start&&!prepared[ui.focus][published[ui.focus]].phones.count){notice(NO_WORDS);return;}
+    if((source==-1&&!audio.run&&!preview_line()&&!from_start)||(source==DRUM_FEED&&!audio.run)||(source==-2&&!audio.run&&!sounding())||(source>=0&&!heads[source].running)){notice(EMPTY);return;}
     int dst=ui.track>=2?ui.track-2:0;
     /* A confirmation must keep both ends of the route, even when a head
        has stopped in the meantime. Never reinterpret BAKE as clean speech. */
@@ -617,7 +646,17 @@ static void capture(int source){
         ui.replace=dst;ui.replace_source=source;notice(CONFIRM);ui.age=3200;return;
     }
     ui.replace=-1;feed=source;Take *t=&takes[spare];t->n=0;
-    t->cuts=(Cuts){0};t->peak=0;
+    t->cuts=(Cuts){0};t->peak=t->stride=0;print_samples=0;print_sum=0;
+    if(from_start){
+        const Program *p=&prepared[ui.focus][published[ui.focus]];
+        unsigned frames=speech_frames(&p->phones,p->line.profile,p->line.k[0]);
+        if(frames>4*CAP){
+            unsigned stride=(frames+2*CAP-1)/(2*CAP);
+            if(stride>127){notice(LONG);return;}
+            t->stride=stride<4?4:stride;
+        }
+        print_samples=frames/take_stride(t);
+    }
     marking.used=marking.open=0;
     t->origin=source==-2?(Line){"MIX",3,0,{0}}:source<0?audio.current.line:heads[source].mode>=SUB?(Line){0}:takes[slots[source]].origin;
     if(source==-3)t->origin=(Line){"USB AUDIO",9,0,{0}};
@@ -640,10 +679,59 @@ static void capture(int source){
     audio.level=0;audio.read=0;ui.notice=0;
     if(source==SOURCE_FEED)source_start(browser.pick);
     __asm__ volatile("" ::: "memory");
-    audio.record=dst;
+    if(from_start)t->origin=project.bank[ui.focus];
+#ifdef BOARD
+    uint32_t lock=plat_lock();
+#endif
+    audio.record=dst;if(from_start)audio.request=ui.focus+1;
+#ifdef BOARD
+    plat_unlock(lock);
+#endif
 }
+static void capture(int source){capture_route(source,0);}
 #include "sources.h"
 #include "projects.h"
+/* A held layer made from a real take. The baked result is ordinary PCM;
+   leaving the layer restores the previous engine and runner. */
+int sample_page(void){
+    int i=ui.track-2;
+    return (unsigned)i<SLOTS&&!ui.bus&&!ui.steps&&!ui.pattern&&!ui.morph&&!ui.song&&!ui.scope&&
+        !ui.manage&&!browser.open&&audio.record<0&&project.patch[i].mode<SUB&&takes[slots[i]].n;
+}
+int atmosphere(int i){return (unsigned)i<SLOTS?bed[i].style:0;}
+void texture_off(int i){
+    if(!atmosphere(i))return;
+    Detail *d=&project.detail[i];Strip *s=&project.mix.channel[i+2];
+    project.patch[i]=bed[i].patch;d->scan=bed[i].scan;d->mix=bed[i].mix;
+    d->interval=bed[i].gap;d->fade=bed[i].fade;s->plate=bed[i].send;s->delay=bed[i].delay;
+    bed[i].style=0;heads[i].running=0;pattern_set_mode(i,bed[i].mode);
+}
+static void texture_on(int i,int style){
+    Patch *p=&project.patch[i];Detail *d=&project.detail[i];Strip *s=&project.mix.channel[i+2];
+    if(!atmosphere(i)){
+        bed[i].patch=*p;bed[i].mode=pattern.mode[i];bed[i].scan=d->scan;bed[i].mix=d->mix;
+        bed[i].gap=d->interval;bed[i].fade=d->fade;bed[i].send=s->plate;bed[i].delay=s->delay;
+    }
+    /* Seek the strongest sustained region in the selected word or line,
+       rather than freezing initial silence. Only executed on a gesture. */
+    const Take *t=&takes[slots[i]];Slice sl=slice_info(i,d->slice);
+    int n=sl.hi-sl.lo,best=-1,position=50;
+    for(int u=3;u<=97;u++){
+        int power=0;
+        for(int j=0;j<24;j++){
+            int v=take_pcm(t,sl.lo+n*((u-2)*24+j*4)/2400);
+            power+=v<0?-v:v;
+        }
+        if(power>best){best=power;position=u;}
+    }
+    bed[i].style=style;p->mode=GRAIN;p->freeze=1;p->grain[0]=position;
+    p->grain[1]=style==3?43:style==2?198:168;p->grain[2]=style==3?58:38;
+    p->grain[3]=style==3?62:style==2?12:5;
+    p->pitch=style==1?24:style==2?12:17;p->cents_lo=88;p->cents_hi=2;
+    d->scan=100;d->mix=100;d->interval=0;d->fade=130;
+    s->plate=style==1?94:style==2?74:61;s->delay=style==1?32:style==2?18:53;
+    pattern_set_mode(i,CONTINUOUS);pattern_manual(i,0);
+}
 /* A single published cue names a row or a bank loop. It is consumed by
    the sample clock, never by a redraw and never via the edit cursors. */
 static int destination(void){
@@ -709,12 +797,51 @@ static void play(void){
     }
     launch(q);pattern_start();audio.step=0;audio.first=1;audio.clock=0;audio.run=1;
 }
+/* A fresh recording gets one explicit way to become an editable beat.
+   Don't overwrite even muted notes or change a generative runner. */
+int has_beat(void){
+    for(int i=0;i<SLOTS;i++)if(project.patch[i].mode<SUB&&takes[slots[i]].n&&
+        project.part[i].enabled&&!pattern.mode[i]&&nonzero(project.part[i].step,PAT_STEPS))return 1;
+    return 0;
+}
+int can_chop(void){
+    int i=ui.track-2;
+    if((unsigned)i>=SLOTS||ui.steps||ui.bus||ui.song||ui.morph||ui.pattern||ui.scope||
+       ui.manage||browser.open||audio.record>=0||project.patch[i].mode!=CLIP||pattern.mode[i])return 0;
+#ifdef RAMBLE_LINK
+    if(session.sync.armed||session.sync.playing)return 0;
+#endif
+    return takes[slots[i]].cuts.count&&!nonzero(project.part[i].step,PAT_STEPS);
+}
+static void chop(void){
+    if(!can_chop()||moving){notice(BUSY);return;}
+    int i=ui.track-2,n=takes[slots[i]].cuts.count;
+    /* Interlock the three voices rather than stacking the same downbeat.
+       A catch on the last sixteenth repeats a fragment at lower pitch. */
+    static const uint8_t pulse[3][6]={{0,3,6,10,12,15},{2,5,8,11,13,14},{1,4,7,9,12,14}};
+    PatternNotes p={.enabled=1};
+    for(int j=0;j<6;j++){
+        int s=pulse[i][j],cut=n<=5?j%n:j*n/6;
+        p.step[s]=PAT_ZERO-(j==5?12:0);p.slice[s]=1+cut;
+    }
+    remember_pattern(ui.track,0,0);write_notes(i,0,&p);
+    project.detail[i].slice=1;ui.note=0;ui.steps=1;ui.detail=0;
+    /* Audition base patterns with the dry sentence resting, not muted in
+       the project. A running take joins at the next bar without a restart. */
+    if(audio.audition!=REST+1)audio.queued=BARS+REST;
+    if(!audio.run){
+#ifdef BOARD
+        musical_follow(MUSIC_LOCAL);
+#endif
+        play();
+    }
+}
 #ifdef BOARD
 static void panel_action(int key,int d);
 void action(int key,int d){
     /* Audio keeps rendering; defer only its packet drain, and only around
        actions which may mutate the transport, recording or a playback head. */
-    int guard=key==PLAY||key==PANIC||key==REC||key==BAKE||key==NOTE||
+    int guard=key==PLAY||key==LINE_BEAT||key==CHOP||key==BEAT_RECALL||key==DRONE_VIEW||key==PANIC||key==REC||key==BAKE||key==NOTE||
               (ui.track>=2&&(key==ACCEPT||(key>=KNOB&&key<KNOB+4)));
     if(guard)musical_hold(1);
     if(key==PANIC)musical_panic();
@@ -729,6 +856,22 @@ static void panel_action(int key,int d){
 void action(int key,int d){
 #endif
     if(key==NOTE_OFF){pattern_action(key,d);return;}
+    if(print_length()&&key!=PANIC&&key!=REC&&key!=BAKE){
+        if(key==HOME||key==CANCEL){audio.record=-1;audio.request=-1;}
+        return;
+    }
+    if(key==CONTROL_MAP){
+        if(!ui.manage&&audio.record<0&&ui.notice!=CONFIRM){ui.map=limit(d,0,4);ui.skip=1;}
+        return;
+    }
+    if(ui.map){
+        if(key==SELECT){ui.map=1+wrap(ui.map-1+d,4);return;}
+        ui.map=0;if(key==HOME||key==CANCEL)return;
+    }
+    if(ui.welcome&&key==ACCEPT&&voice_page()&&!ui.edit&&!audio.run&&!sounding()){
+        int reduce=ui.reduce;init();ui.reduce=reduce;ui.skip=1;return;
+    }
+    if(key!=REDUCE&&key!=DETAIL)ui.welcome=0;
     if((ui.manage||key==MANAGE)&&manage_action(key,d))return;
     ui.gesture++;ui.direction=d<0?-1:1;
     if(key==DRUM)ui.step_key=d;
@@ -738,6 +881,69 @@ void action(int key,int d){
     if((key!=REC&&key!=BAKE)||ui.notice!=CONFIRM||!ui.age)ui.replace=-1;
     ui.clear=0;
     ui.skip=1;ui.flash=230;ui.changed=key;ui.notice=0;
+    if(key==DRONE_VIEW){
+        if(!sample_page()){notice(EMPTY);return;}
+        int i=ui.track-2;
+        if(atmosphere(i))texture_off(i);else texture_on(i,1);
+        return;
+    }
+    if(sample_page()&&atmosphere(ui.track-2)){
+        int i=ui.track-2;Patch *p=&project.patch[i];
+        if(key==SELECT){texture_on(i,1+wrap(atmosphere(i)-1+d,3));return;}
+        if(key==VOICE){slice_turn(i,d);texture_on(i,atmosphere(i));return;}
+        if(key==EDIT){texture_off(i);return;}
+        if(key==ACCEPT){
+            if(heads[i].running){pattern_set_mode(i,0);pattern_forget(i);heads[i].running=0;}
+            else {pattern_set_mode(i,CONTINUOUS);pattern_manual(i,0);}return;
+        }
+        if(key==KNOB+1){p->pitch=limit(p->pitch+d,0,48);if(heads[i].running)pattern_manual(i,0);return;}
+        if(key==KNOB+2){sampler_turn(i,3,d);return;}
+        if(key==KNOB+3){Strip *s=&project.mix.channel[i+2];s->plate=limit(s->plate+d,0,100);return;}
+        if(key==STEPS||key==ENV||key==ARP||key==EUCLID||key==ORBIT)texture_off(i);
+    }
+    if(key==BEAT_RECALL){
+#ifdef RAMBLE_LINK
+        if(session.sync.armed||session.sync.playing){notice(BUSY);return;}
+#endif
+        if(!voice_page()||audio.record>=0||!has_beat()||audio.run){notice(BUSY);return;}
+#ifdef BOARD
+        musical_follow(MUSIC_LOCAL);
+#endif
+        audio.queued=BARS+REST;play();return;
+    }
+    if(key==CHOP){chop();return;}
+    if(key==NEW_LINE||key==LINE_BEAT||key==ADD_BAR){
+        int layer=key==NEW_LINE&&ui.steps&&!lane_editor()&&ui.track>=2&&project.patch[ui.track-2].mode<SUB&&!ui.scope;
+        if((!voice_page()&&!layer)||audio.record>=0||moving){notice(BUSY);return;}
+        if(key==NEW_LINE){
+            int i=free_phrase();if(i<0){notice(FULL);return;}
+            if(preview_line())audio.request=-1;
+            ui.focus=i;ui.edit=1;ui.track=ui.steps=ui.detail=ui.back=ui.grid=0;hints();return;
+        }
+        if(key==LINE_BEAT&&audio.run&&audio.audition==ui.focus+1){play();return;}
+        if(!prepared[ui.focus][published[ui.focus]].phones.count){notice(NO_WORDS);return;}
+        if(key==ADD_BAR){
+            /* Don't consume a row hidden by shortening an existing song. */
+            int i=project.length;
+            if(i>=BARS||project.order[i]!=REST||project.repeats[i]!=1||project.section[i]!=1||
+               nonzero(&lanes.row[i],sizeof(LaneRow))){notice(FULL);return;}
+            ui.bar=i;remember(LINES,1);project.order[i]=ui.focus;resize_song(i+1);
+            ui.edit=ui.grid=ui.back=0;ui.song=1;return;
+        }
+#ifdef RAMBLE_LINK
+        if(session.sync.armed||session.sync.playing){notice(BUSY);return;}
+#endif
+        int q=BARS+ui.focus;
+        if(audio.run&&audio.audition!=ui.focus+1){audio.queued=audio.queued==q?-1:q;return;}
+        if(!audio.run){
+#ifdef BOARD
+            musical_follow(MUSIC_LOCAL);
+#endif
+            add_pulse();
+            audio.queued=q;
+        }
+        play();return;
+    }
     if(key==REC&&ui.replace>=0&&d!=2&&ui.replace_source>=0){capture(ui.replace_source);return;}
     if(preview_key(key)){preview_toggle();return;}
     if(preview_line()&&audio.record<0&&(key==HOME||key==CANCEL||key==SOURCES||key==TRACK||key==NEXT||key==MIX||
@@ -834,7 +1040,11 @@ void action(int key,int d){
         if(key==ACCEPT){if(ui.bus==4)project.mix.hold^=1;else strip->flags^=ui.bus==1?MUTED:BYPASS;return;}
         if(key==SOLO){if(d>0)strip->flags^=SOLOED;else for(int i=0;i<5;i++)project.mix.channel[i].flags&=~SOLOED;return;}
         if(key==INCLUDE){ui.include^=1;return;}
-        if(key==SELECT){ui.bus=2+wrap(ui.bus-2+d,3);ui.detail=0;return;}
+        if(key==SELECT){
+            if(ui.bus==1)ui.track=wrap(ui.track+d,LANES);
+            else ui.bus=2+wrap(ui.bus-2+d,3);
+            ui.detail=0;return;
+        }
         if(key==EDIT||key==GRID||key==SONG||key==STEPS||key==TYPE)ui.bus=0;
     }
     Line *l=&project.bank[ui.focus];int pos=ui.caret[ui.focus];
@@ -855,6 +1065,11 @@ void action(int key,int d){
         if(ui.steps){
             if(k==0)project.bpm=limit(project.bpm+d,50,180);
             if(k==1)ui.note=limit(ui.note+d,-24,24);
+            if(ui.track>=2&&project.patch[ui.track-2].mode<SUB){
+                Patch *p=&project.patch[ui.track-2];Strip *strip=&project.mix.channel[ui.track];
+                if(k==2)p->mode=limit(p->mode+d,CLIP,STRETCH);
+                if(k==3)strip->plate=limit(strip->plate+d,0,100);
+            }
             return;
         }
         if(ui.grid){
@@ -881,7 +1096,10 @@ void action(int key,int d){
     }
     switch(key){
     case PANIC: audio.record=-1;stop();sampler_reset(0);mix_reset();audio.last=0;audio.tail=0;break;
-    case PLAY:play();break;
+    case PLAY:
+        if(!audio.run&&audio.queued<0&&ui.steps&&!lane_editor()&&ui.track>=2&&project.patch[ui.track-2].mode<SUB)
+            audio.queued=BARS+REST;
+        play();break;
     case EDIT:
         if(ui.bank||ui.song){edit_selection();break;}
         if(ui.steps){ui.steps=0;break;}
@@ -925,7 +1143,7 @@ void action(int key,int d){
     case NEXT:ui.focus=wrap(ui.focus+d,LINES);hints();break;
     case ACCEPT:
         if(ui.song||ui.bank){edit_selection();break;}
-        if(ui.track==1){cue_fill();break;}
+        if(ui.track==1){if(!lane_editor()&&empty_drums())add_pulse();else cue_fill();break;}
         if(ui.steps){
             int id=lane_edit_ref(),i=ui.track-2;
             remember_pattern(ui.track,id,0);
@@ -968,7 +1186,8 @@ void action(int key,int d){
             if(audio.record==i){notice(BUSY);break;}
             PatternNotes n=read_notes(i,id);
             int sel=project.patch[i].mode<SUB?project.detail[i].slice:0;
-            int erase=n.step[d]==ui.note+25&&(project.patch[i].mode>=SUB||n.slice[d]==sel);
+                int erase=(ui.detail&&project.patch[i].mode<SUB)||
+                    (n.step[d]==ui.note+25&&(project.patch[i].mode>=SUB||n.slice[d]==sel));
             remember_pattern(ui.track,id,0);
             n.step[d]=erase?0:ui.note+25;n.slice[d]=erase?0:sel;n.enabled=1;
             write_notes(i,id,&n);}
@@ -979,7 +1198,13 @@ void action(int key,int d){
 #ifdef BOARD
         if(d==2){capture(-3);break;}
 #endif
-        capture(ui.bus==1?-2:ui.track==1&&!ui.song&&!ui.bus?DRUM_FEED:-1);break;
+        if(d==3&&(voice_page()||(ui.track>=2&&!ui.bus&&!ui.song&&!ui.pattern&&!ui.morph)))capture_route(-1,1);
+        else if(d==4&&voice_page()){
+            if(audio.run||preview_line()||audio.record>=0)capture_route(-1,-1);
+            else notice(EMPTY);
+        }
+        else capture(ui.bus==1?-2:ui.track==1&&!ui.song&&!ui.bus?DRUM_FEED:-1);
+        break;
     case BAKE:if(ui.track>=2)capture(ui.track-2);else if(ui.track==1)capture(DRUM_FEED);break;
     case REDUCE:ui.reduce=!ui.reduce;break;
     }
@@ -1166,7 +1391,7 @@ static void render_span(int i,int end){
         }
         float mix[2],direct=0;mix_sample(channels,mix,&direct);
         if(a->preview){
-            const uint8_t *v=prepared[a->id][published[a->id]].line.k;
+            const uint8_t *v=a->record>=0&&print_samples?a->current.line.k:prepared[a->id][published[a->id]].line.k;
             int k[]={v[0],v[1],v[2],v[3]};
             if(a->record>=0&&feed==-1&&(!a->speech.elapsed||(!a->read&&!takes[spare].n)))mark_phone(&takes[spare],a);
             speech_render(&a->speech,k,&s,1);
@@ -1196,20 +1421,28 @@ static void render_span(int i,int end){
 #ifdef BOARD
             if(feed==-3&&record_usb)source=(record_usb[2*i]+record_usb[2*i+1])*(1.f/16777216);
 #endif
-            if(++a->read>=4){
+            Take *t=&takes[spare];
+            if(t->stride)print_sum+=source;
+            if(++a->read>=take_stride(t)){
+                if(t->stride){source=print_sum/t->stride;print_sum=0;}
                 a->read=0;
-                Take *t=&takes[spare];unsigned j=t->n;
+                unsigned j=t->n;
                 source=source>1?1:source< -1?-1:source;
                 trace_sample(strip_pcm,source);
                 float amp=source<0?-source:source;
                 if(!j&&feed==-1)t->origin=a->current.line;
                 if(amp>a->level)a->level=amp;
-                unsigned x=j*220/CAP;if(amp*32767>t->wave[x])t->wave[x]=amp*32767;
-                t->pcm[j]=(int16_t)(source*32767);
-                if(t->pcm[j]>record_edges[x][0])record_edges[x][0]=t->pcm[j];
-                if(t->pcm[j]<record_edges[x][1])record_edges[x][1]=t->pcm[j];
-                int peak=t->pcm[j];if(peak<0)peak=-peak;if(peak>t->peak)t->peak=peak;
-                if(++t->n==CAP)finish();
+                unsigned capacity=t->stride?2*CAP:CAP;
+                unsigned x=j*220/capacity;if(amp*32767>t->wave[x])t->wave[x]=amp*32767;
+                int sample=(int)(source*32767);
+                if(t->stride){((uint8_t*)t->pcm)[j]=compact_sample(sample);sample=take_pcm(t,j);}
+                else t->pcm[j]=sample;
+                if(print_samples)x=j*220/(unsigned)print_samples;
+                if(x>219)x=219;
+                if(sample>record_edges[x][0])record_edges[x][0]=sample;
+                if(sample<record_edges[x][1])record_edges[x][1]=sample;
+                int peak=sample<0?-sample:sample;if(peak>t->peak)t->peak=peak;
+                if(++t->n==capacity)finish();
             }
         }else if(!(++a->display_phase&3)){
             int bus=ui.bus;
@@ -1326,17 +1559,18 @@ int stream_project(Sink sink){
     uint8_t prefs[9];source_pack(prefs);
     /* V13 and V14 keep the V12 byte layout. Only require a newer reader
        if a phrase or a saved take actually uses one of its voices. */
-    int highest=0;
+    int highest=0,compact=0;
     for(int i=0;i<LINES;i++)if(project.bank[i].profile>highest)highest=project.bank[i].profile;
     for(int i=0;i<SLOTS;i++){
         Take *t=&takes[slots[i]];if(t->n&&t->origin.profile>highest)highest=t->origin.profile;
+        if(t->n&&(t->stride||atmosphere(i)))compact=1;
     }
-    int saved=highest>=GRAVEL||nonzero(prefs,sizeof prefs);
+    int saved=compact||highest>=GRAVEL||nonzero(prefs,sizeof prefs);
     int bank=saved||nonzero(&library,sizeof library);
     int arranged=bank||nonzero(&lanes,sizeof lanes)||nonzero(stretch_quality,sizeof stretch_quality);
     int routes=arranged||morph_custom(),custom=routes||pattern_custom();
     int extra=0;for(int i=0;i<SLOTS;i++)for(int id=0;id<VARIATIONS;id++)extra|=library.synth[i][id].bank;
-    const uint8_t magic[]={'R','M','B',highest>=ROWAN?14:highest>=GRAVEL?13:saved?12:extra?11:bank?10:arranged?9:routes?8:custom?7:6};unsigned sum=~0u;
+    const uint8_t magic[]={'R','M','B',compact?15:highest>=ROWAN?14:highest>=GRAVEL?13:saved?12:extra?11:bank?10:arranged?9:routes?8:custom?7:6};unsigned sum=~0u;
     if(!sink||!send_block(sink,magic,4,&sum)||!send_project(sink,bank,&sum)||
        !send_block(sink,dimensions,sizeof dimensions,&sum)||
        (custom&&!send_block(sink,&pattern,sizeof pattern,&sum))||
@@ -1347,9 +1581,14 @@ int stream_project(Sink sink){
     for(int i=0;i<SLOTS;i++){
         Take *t=&takes[slots[i]];unsigned n=t->n;
         uint8_t size[2]={n,n>>8};
-        if(n>CAP||!send_block(sink,size,2,&sum))return 0;
-        if(n&&(!send_block(sink,&t->origin,71,&sum)||!send_block(sink,&t->cuts,sizeof(Cuts),&sum)||
-               !send_block(sink,t->pcm,2*n,&sum)))return 0;
+        if(take_bytes(t)>sizeof t->pcm||!send_block(sink,size,2,&sum))return 0;
+        /* V15 stores the decimation in the seven spare flag bits. The
+           journal's maximum footprint and number of spans stay fixed. */
+        Cuts c=t->cuts;c.truncated|=t->stride<<1;
+        Line origin=t->origin;
+        if(project.patch[i].mode==GRAIN)origin.profile|=atmosphere(i)<<4;
+        if(n&&(!send_block(sink,&origin,71,&sum)||!send_block(sink,&c,sizeof c,&sum)||
+               !send_block(sink,t->pcm,take_bytes(t),&sum)))return 0;
     }
     sum=~sum;uint8_t check[4]={sum,sum>>8,sum>>16,sum>>24};return sink(check,4);
 }
@@ -1399,10 +1638,10 @@ static int valid_notes(const Lanes *v,int i,const Cuts *c){
 }
 int read_project(const uint8_t *bytes,int size,int apply){
     if(apply&&(audio.run||audio.record>=0||sounding())){notice(BUSY);return 0;}
-    if(!bytes||size<648||size>PROJECT_CAP||bytes[0]!='R'||bytes[1]!='M'||bytes[2]!='B'||bytes[3]<1||bytes[3]>14)return 0;
+    if(!bytes||size<648||size>PROJECT_CAP||bytes[0]!='R'||bytes[1]!='M'||bytes[2]!='B'||bytes[3]<1||bytes[3]>15)return 0;
     int end=size-4;unsigned sum=~update_crc(~0u,bytes,end);
     for(int j=0;j<4;j++)if(bytes[end+j]!=(uint8_t)(sum>>(j*8)))return 0;
-    static const int prefixes[]={0,634,676,739,794,V5_PREFIX,V6_PREFIX,V7_PREFIX,V8_PREFIX,V9_PREFIX,V9_PREFIX,V9_PREFIX,V12_PREFIX,V12_PREFIX,V12_PREFIX};
+    static const int prefixes[]={0,634,676,739,794,V5_PREFIX,V6_PREFIX,V7_PREFIX,V8_PREFIX,V9_PREFIX,V9_PREFIX,V9_PREFIX,V12_PREFIX,V12_PREFIX,V12_PREFIX,V12_PREFIX};
     int version=bytes[3],prefix=prefixes[version];if(size<prefix+14)return 0;
     Browser restored=factory_browser;
     if(version>=12&&!source_unpack(&restored,bytes+4+V9_PREFIX))return 0;
@@ -1468,6 +1707,7 @@ int read_project(const uint8_t *bytes,int size,int apply){
     for(int i=0;i<BARS;i++)if(q.order[i]>REST||q.section[i]>=SECTIONS||
                             !q.repeats[i]||q.repeats[i]>MAX_REPEATS)return 0;
     for(int i=0;i<3;i++)for(int j=0;j<16;j++)if(q.drums[i][j]>2)return 0;
+    uint8_t styles_saved[SLOTS]={0};
     for(int pass=0;pass<2;pass++){
         int p=4+prefix;
         for(int i=0;i<SLOTS;i++){
@@ -1477,23 +1717,39 @@ int read_project(const uint8_t *bytes,int size,int apply){
             if(pass){takes[i].n=n;takes[i].peak=0;}
             if(!n){if(!valid_cuts(&c,0,&q.detail[i])||!valid_notes(&arrangement,i,&c))return 0;continue;}
             int extra=version>=6?sizeof(Cuts):0;
-            if(n>CAP||p+71+extra+2*n>end)return 0;
-            Line l;__builtin_memcpy(&l,bytes+p,71);p+=71;if(!good(&l,version))return 0;
+            if(n>2*CAP||p+71+extra+n>end)return 0;
+            Line l;__builtin_memcpy(&l,bytes+p,71);p+=71;
+            if(version==15){
+                styles_saved[i]=l.profile>>4;l.profile&=15;
+                if(styles_saved[i]>3||(styles_saved[i]&&q.patch[i].mode!=GRAIN))return 0;
+            }
+            if(!good(&l,version))return 0;
             if(extra){__builtin_memcpy(&c,bytes+p,extra);p+=extra;}
             else divisions(&c,n);
+            int stride=version==15?c.truncated>>1:0;
+            if(stride){if(stride<4)return 0;c.truncated&=1;}
+            int len=stride?n:2*n;if(len>2*CAP||p+len>end)return 0;
             if(!valid_cuts(&c,n,&q.detail[i])||!valid_notes(&arrangement,i,&c))return 0;
-            if(pass){Take *t=&takes[i];t->origin=l;t->cuts=c;
+            if(pass){Take *t=&takes[i];t->origin=l;t->cuts=c;t->stride=stride;
+                __builtin_memcpy(t->pcm,bytes+p,len);
                 for(int j=0;j<220;j++)t->wave[j]=0;
                 for(int j=0;j<n;j++){
-                    int v=(int16_t)(bytes[p+j*2]+256*bytes[p+j*2+1]);t->pcm[j]=v;
-                    int x=j*220/CAP;if(v<0)v=-v;if(v>t->wave[x])t->wave[x]=v;
+                    int v=take_pcm(t,j);
+                    int x=j*220/(stride?2*CAP:CAP);if(v<0)v=-v;if(v>t->wave[x])t->wave[x]=v;
                     if(v>t->peak)t->peak=v;
                 }}
-            p+=2*n;
+            p+=len;
         }
         if(p!=end)return 0;
         if(!apply)return 1;
     }
     __builtin_memcpy(stretch_quality,quality,sizeof quality);
-    browser=restored;project=q;pattern=extension;lanes=arrangement;library=sounds;reset(version>=8?&routes:0);notice(LOADED);return 1;
+    browser=restored;project=q;pattern=extension;lanes=arrangement;library=sounds;reset(version>=8?&routes:0);
+    for(int i=0;i<SLOTS;i++)if(styles_saved[i]){
+        /* Reopen silently. DRY after recall returns to a neutral clip of
+           this same recording; the take and cut positions are intact. */
+        bed[i].style=styles_saved[i];bed[i].patch=q.patch[i];bed[i].patch.mode=CLIP;
+        bed[i].patch.freeze=0;bed[i].patch.pitch=24;bed[i].mix=100;bed[i].scan=100;bed[i].fade=defaults.fade;
+    }
+    notice(LOADED);return 1;
 }

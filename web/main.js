@@ -142,7 +142,7 @@ async function command(k,d){
   }
   if(k===1&&state[0])releaseNotes()
   if(k===28)generation++
-  if(k===1 || (k===6&&state[127]&&!state[1]) || (state[117]&&(k===6||k===10)) || (k===6 && state[3]>=2 && !state[11] && !state[12] && !state[51])){
+  if(k===1 || k===70 || k===73 || k===74 || k===75 || (k===10&&(state[127]||d===3)) || (k===6&&state[127]&&!state[1]&&!state[132]) || (state[117]&&(k===6||k===10)) || (k===6 && state[3]>=2 && !state[11] && !state[12] && !state[51])){
     const token=generation
     try{await sound()}catch{message('Audio unavailable. Check browser audio permissions.');return}
     if(token!==generation || document.hidden)return
@@ -486,10 +486,18 @@ function refresh(s){
   const hear=s[127]&&!typing,preview=s[126]===id+1,editor=s[127]&&typing
   $('#play').textContent=editor?(preview?'Stop':'Speak'):run?'Stop':'Play';pressed($('#play'),editor?preview:run)
   $('#play').classList.toggle('speaking',!!editor)
-  $('#rec').textContent=rec?'End rec':s[114]?'Rebake':bus===1?'Resample':drums?'Rec drums':'Rec';pressed($('#rec'),rec)
-  $('#home').textContent=rec||confirm?'Cancel':s[109]?'Back':'Home'
+  $('#rec').textContent=rec?'End rec':s[114]?'Rebake':bus===1?'Resample':drums?'Rec drums':s[127]?'Print line':'Rec';pressed($('#rec'),rec)
+  $('#rec').dataset.a=s[127]||part&&!steps&&!page&&!s[64]&&!run&&!rec&&!s[117]?'10,3':'10'
+  const projectShortcut=hear&&!run&&!preview&&!confirm&&!s[128]&&!s[7]
+  $('#home').textContent=rec||confirm?'Cancel':s[109]?'Back':projectShortcut?'New…':'Home'
+  $('#home').dataset.a=projectShortcut?'68,2':'11'
   pressed($('#scope'),s[109]);$('#scope').disabled=!!(rec||confirm)
   $('#save').disabled=!!rec
+  $('#newLine').hidden=!s[127];$('#lineBeat').hidden=$('#addBar').hidden=!editor||!s[127]
+  $('#lineBeat').textContent=run?s[131]===id+1?'Stop beat':queued===16+id?'Unqueue':'Queue line':'Loop with beat'
+  $('#beatRecall').hidden=!hear||run||!s[130]
+  $('#chop').hidden=!s[129]
+  $('#drone').hidden=!s[134];$('#drone').textContent=s[134]>1?'Dry clip':'Drone'
   $('#motion').checked=!!reduce
   document.documentElement.classList.toggle('reduce',!!reduce)
   $('.deck').classList.toggle('song',!!song)
@@ -541,11 +549,13 @@ function refresh(s){
   if(!page&&!s[64])readout($('#selection'),bus?['','Mix','Filter','Delay','Plate'][bus]:song?'Row '+two(bar)+' / '+s[41]:grid?'Glyph '+glyphName(pick):typing?(count?`${choice+1} of ${count}`:'—'):steps?'Pitch '+signed(s[41]):fine?sliceName:part?engine[mode]:drums?['Kick','Snare','Hat'][lane]:'Phrase '+two(id))
   for(const button of document.querySelectorAll('#browse .line button'))button.disabled=!!(typing&&!grid&&count<2)
   $('.line').hidden=bus===1
-  const fill=drums&&!page&&!s[64]&&run
+  const fill=drums&&!page&&!s[64]&&(run||s[133])
   $('#sel').hidden=!bus&&!part&&!typing&&!fill&&!hear
-  $('#sel').dataset.a=fill?'63':'6'
+  $('#sel').dataset.a=fill&&run&&!s[133]?'63':'6'
   let verb=grid?'Sel add':'Accept'
-  if(hear)verb=preview?'Stop line':'Speak'
+  if(s[132])verb='Example'
+  else if(hear)verb=preview?'Stop line':'Speak'
+  else if(fill&&s[133])verb='Add beat'
   else if(fill)verb=s[110]===2?'Fill live':s[110]?'Cancel fill':'Fill'
   else if(s[114])verb=s[115]&(1<<track)?'Remove':'Add'
   else if(bus===1)verb=flags&1?'Unmute':'Mute'
@@ -553,12 +563,16 @@ function refresh(s){
   else if(bus)verb=flags&4?'FX on':'Bypass'
   else if(steps)verb=s[53]?'Use steps':enabled?'Mute':'Enable'
   else if(part)verb=mode===3&&detail?(s[111]?'Thaw':'Freeze'):fine||!active?'Hear':mode===1?(frozen?'Release':'Freeze'):'Stop'
+  if(s[134]>1){
+    verb=active?'Stop drone':'Hear drone';$('#edit').textContent='Dry clip'
+    readout($('#selection'),['Aura','Hollow','Static'][s[134]-2])
+  }
   $('#sel').textContent=verb
   $('#sel').disabled=!!(typing&&!grid&&(!count||s[109]))
   const bankTone=part&&mode===3&&!page&&!s[64]
   $('#algo').hidden=!song&&!!(track||bus)
   $('#algo').textContent=(song?section[sectionId]:voice[profile])+' +'
-  $('#algo').title=song?'Change section':typing?'Preset · Change voice':'Change voice'
+  $('#algo').title=song?'Change section':'Algo · Change voice'
   picker.hidden=!bankTone||!!(steps||detail)
   if(!picker.hidden&&document.activeElement!==picker)picker.value=s[112]
   $('#sample').hidden=!part||!!confirm||!!(s[73]&&mode>=3)
@@ -577,6 +591,7 @@ function refresh(s){
   const set=bus?bus+(detail&&bus>=3?2:0):grid?'grid':steps?'steps':song?'song':drums?'drums':part?(mode>=3?'synth':engine[mode]):'voice'
   $('#knobs').hidden=!set
   let knobs=sets[set]
+  if(steps&&mode<3)knobs=[...sets.steps,['Warp',2,0,v=>engine[v]],['Space',100,0,v=>flags&4?'Bypass':v+'%']]
   if(bankTone&&(s[113]||s[112]>=28)){
     knobs=knobs.slice();knobs[1]=[s[112]===31?'Vibrato':s[112]>=28?'Wear':'Rise']
     if(s[112]===31)knobs[3]=['Express']
@@ -593,6 +608,7 @@ function refresh(s){
   else if(s[49]&&set==='Clip'){
     knobs=knobs.slice();knobs[3]=['Gain',127,0,()=>'Auto '+s[50]]
   }
+  if(s[134]>1)knobs=[['Pos',100],['Pitch',24,-24],['Width',100],['Space',100]]
   if(s[114])knobs=[['To',2,-1,v=>['None','A','B','C'][v+1]],['Level',100]]
   dials.forEach((update,i)=>update(knobs?.[i],s[40+i]))
   pad(s[64]?'':page===GATE?'beat':page&&!part?'':bus||grid?'':typing?'letters':steps||drums?'beat':part?'pitch':'')
@@ -609,7 +625,7 @@ function refresh(s){
     grid?'K1 glyph · K2 row · SEL inserts · Enter speaks the line':typing?'Tap a word or Alt + 1–9 · Tab accepts · Enter speaks the line':
     song||s[73]?songHint(s):bank?'Play loops the phrase · Queue for the next bar':
     bankTone?steps?'K3 loads bass, keys or pad · K4 voice · Ctrl+Z undo':detail?'Hit, Pad or Loop on next note · Freeze holds recent audio':'Choose a voice, then play a note · More for chords, pads and freeze':
-    fine?'Gain toggles auto gain · Fine trim adjusts individual samples':steps?'Set pitch with K2 · Tap a step to add or remove a note':drums?'Style + Part replace this pattern · Ctrl+Z undoes · Fill plays once':
+    fine?'Gain toggles auto gain · Fine trim adjusts individual samples':steps&&mode<3?'ALGO picks a cut · Tap a white key to place it · K3 warps the beat · K4 adds space':steps?'Set pitch with K2 · Tap a step to add or remove a note':drums?'Style + Part replace this pattern · Ctrl+Z undoes · Fill plays once':
     part?'Choose an engine · Hear it, then Bake to a free track':hear?'Speak previews this line once · Play controls the song · Edit to type':run?'Rec captures voice · Mix → Resample captures the mix':'Play the song · Edit to type · Drag knobs up or right'
     if($('#hint').textContent!==hint)$('#hint').textContent=hint
   }

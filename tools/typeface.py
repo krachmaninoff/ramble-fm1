@@ -34,38 +34,24 @@ def build():
         data.append('static const unsigned char ink%d[]={%s};'%(level,','.join(map(str,ink))))
     data.append('static const short sine[512]={'+','.join(str(round(1024*math.sin(math.tau*i/512))) for i in range(512))+'};')
     im=Image.new('L',(856,160));pen=ImageDraw.Draw(im)
-    # Forward rake shared by the R, the A's crosscut and the E's three
-    # transmission strokes. Emit the R contours for the vector fly-through.
-    def poly(x,*points,fill=255):
-        coords=[(round((x+a+(38-b)*.17)*4),b*4) for a,b in points]
-        pen.polygon(coords,fill)
-        if not x:data.append('static const unsigned char initial1[][2]={'+','.join('{%d,%d}'%p for p in coords)+'};')
-    poly(0,(0,2),(24,2),(32,10),(32,17),(25,24),(20,24),(33,38),(21,38),(9,24),(9,38),(0,38),(0,17),(20,17),(23,14),(23,12),(20,9),(0,9))
-    poly(1,(0,11),(8,11),(4,15),(0,15))
-    # Run-length endpoints of the large R. No upscaled pixel edges and no
-    # full-screen temporary image required on the device.
-    spans=[]
-    for y in range(160):
-        row=im.crop((0,y,156,y+1)).tobytes()
-        edges=[i for i in range(len(row)) if bool(row[i])!=bool(row[i-1] if i else 0)]
-        assert len(edges)<=4 and not len(edges)%2
-        spans.extend(edges+[0]*(4-len(edges)))
-    data.append('static const unsigned char initial_fill[]={'+','.join(map(str,spans))+'};')
-    poly(34,(0,38),(0,16),(14,2),(32,2),(32,38),(23,38),(23,26),(9,26),(9,38))
-    poly(34,(9,19),(19,9),(23,9),(23,19),fill=0)
-    poly(70,(0,38),(0,2),(9,2),(20,18),(31,2),(40,2),(40,38),(31,38),(31,16),(20,32),(9,16),(9,38))
-    poly(114,(0,2),(24,2),(31,9),(31,15),(26,20),(32,25),(32,31),(25,38),(0,38))
-    poly(114,(9,9),(20,9),(23,12),(23,14),(20,17),(9,17),fill=0)
-    poly(114,(9,23),(20,23),(23,26),(23,28),(20,31),(9,31),fill=0)
-    poly(150,(0,2),(9,2),(9,30),(28,30),(21,38),(0,38))
-    poly(178,(0,2),(30,2),(23,10),(0,10))
-    poly(178,(0,13),(8,13),(8,17),(26,17),(20,24),(8,24),(8,30),(29,30),(22,38),(0,38))
-    # The logo slits form a common angled seam, not a second alphabet.
-    for x in (34,70,114,150):poly(x,(0,30),(9,21),(9,23),(0,32),fill=0)
+    # Upright bowls and narrow counters. The same falling stroke forms
+    # the R's leg and the central notch of the M. End on a writing caret.
+    def rect(x,y,r,b,rad=0,ink=255):
+        pen.rounded_rectangle((x*4,y*4,r*4-1,b*4-1),radius=rad*4,fill=ink)
+    def poly(*points):pen.polygon([(x*4,y*4) for x,y in points],255)
+    def bowl(x,y,w,h):
+        rect(x,y,x+w,y+h,h//2);rect(x,y,x+12,y+h)
+        rect(x+7,y+6,x+w-7,y+h-6,(h-12)//2,0)
+        rect(x+7,y+6,x+14,y+h-6,0,0)
+    bowl(0,2,30,22);rect(0,19,7,38);poly((12,21),(21,21),(31,38),(22,38))
+    rect(35,2,65,38,14);rect(35,17,65,38);rect(42,8,58,40,8,0);rect(42,23,58,40,0,0);rect(41,22,59,28)
+    poly((71,38),(71,2),(79,2),(89,21),(99,2),(107,2),(107,38),(100,38),(100,15),(91,32),(87,32),(78,15),(78,38))
+    bowl(113,2,28,21);bowl(113,17,30,21)
+    rect(148,2,155,38);rect(148,32,173,38)
+    rect(177,2,184,38);rect(177,2,203,8);rect(177,17,199,23);rect(177,32,203,38)
+    rect(209,2,212,38)
     badge=Image.new('RGBA',im.size,(239,247,255,0));badge.putalpha(im)
-    rmask=Image.new('L',im.size);ImageDraw.Draw(rmask).polygon([(0,0),(156,0),(132,160),(0,160)],255)
-    from PIL import ImageChops
-    badge.paste((82,239,255,255),(0,0,*im.size),ImageChops.multiply(im,rmask))
+    ImageDraw.Draw(badge).rectangle((836,8,847,151),(82,239,255,255))
     badge.save('build/signature.png')
     mask=im.resize((214,40),Image.Resampling.LANCZOS)
     from PIL import ImageFilter

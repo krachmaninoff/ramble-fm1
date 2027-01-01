@@ -4,7 +4,7 @@ from io import BytesIO
 from PIL import Image, ImageDraw, ImageFont
 from screens import BUILD, SHOTS, VERSION, frame
 
-STRIPS={'speech':('Preview','Suggestions','Characters','Grain','Stretch'),
+STRIPS={'speech':('Suggestions','Characters','Print','Chop','Drone'),
         'performance':('Drums','Song','Voice solo','Morph')}
 PLATES=[('Speech','Hear a line before the beat.',('Suggestions','Characters','Preview')),
         ('Sampler','One take, three instruments.',('Clip','Grain','Stretch')),

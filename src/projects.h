@@ -1,6 +1,7 @@
 /* Destructive operations affect working RAM only. The board journal and
    browser backup own their respective reload paths. */
 static void erase_take(int i){
+    texture_off(i);
     Take *t=&takes[slots[i]];t->n=t->peak=0;t->origin=(Line){0};t->cuts=(Cuts){0};
     project.detail[i].slice=0;
     for(int id=0;id<VARIATIONS;id++)__builtin_memset(notes(i,id).slice,0,PAT_STEPS);
@@ -34,13 +35,9 @@ static void project_apply(void){
     ui.manage=ui.confirming=ui.agree=0;
     if(manage_busy()){notice(BUSY);return;}
     if(op==NEW_SONG||op==EXAMPLE_SONG){
-        int reduce=ui.reduce;init();ui.reduce=reduce;ui.skip=1;
-        if(op==NEW_SONG){
-            project.length=1;project.order[0]=project.order[1]=REST;
-            __builtin_memset(project.drums,0,sizeof project.drums);
-            for(int j=0;j<2;j++){project.bank[j]=blank;prepare(j);ui.caret[j]=0;}
-            project.order[0]=0;hints();
-        }
+        int reduce=ui.reduce;
+        if(op==NEW_SONG)empty_project();else init();
+        ui.reduce=reduce;ui.skip=1;
         return;
     }
     if(op==CLEAN_STEPS){
@@ -61,7 +58,7 @@ static int manage_action(int key,int delta){
     if(key==MANAGE){
         if(manage_busy()||ui.edit||ui.scope||ui.routing){notice(BUSY);return 1;}
         ui.notice=ui.age=ui.detail=ui.clear=0;ui.replace=-1;
-        ui.manage=1;ui.operation=ui.track>=2?CLEAN_TAKE:CLEAN_STEPS;return 1;
+        ui.manage=1;ui.operation=delta==2?NEW_SONG:ui.track>=2?CLEAN_TAKE:CLEAN_STEPS;return 1;
     }
     if(key==SELECT){
         if(ui.confirming)ui.agree=delta>0;

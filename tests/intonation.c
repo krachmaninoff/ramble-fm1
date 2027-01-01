@@ -41,10 +41,21 @@ static Reading read_line(unsigned style,char mark,FILE *preview){
     return r;
 }
 int main(void){
+    setbuf(stdout,NULL);
     FILE *f=fopen("build/Punctuation.pcm","wb");assert(f);
-    for(unsigned style=ROWAN;style<SPEECH_PROFILES;style++){
+    for(unsigned style=DEADPAN;style<SPEECH_PROFILES;style++){
         Reading r[4];
         for(int i=0;i<4;i++)r[i]=read_line(style,",.!?"[i],style==MARA?f:NULL);
+        if(style==DEADPAN){
+            for(int j=1;j<4;j++)assert(r[j].peak==r[0].peak&&r[j].landing==r[0].landing);
+            continue;
+        }
+        if(style<ROWAN){
+            assert(r[0].pause<r[2].pause&&r[2].pause<r[3].pause&&r[3].pause<r[1].pause);
+            assert(r[0].landing>r[1].landing&&r[3].landing>r[0].landing);
+            assert(r[2].peak>r[1].peak&&r[2].landing<r[2].peak);
+            continue;
+        }
         /* Verify audible differences on the word, not just punctuation
            token durations. Keep the question inside a conversational range. */
         assert(r[0].pause<r[2].pause&&r[2].pause<r[3].pause&&r[3].pause<r[1].pause);

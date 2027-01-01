@@ -46,6 +46,8 @@ from PIL import Image
 from array import array
 typeface.build();core+=['src/screen.c']
 native('layout','-DCHECK_LAYOUT','-DRAMBLE_LINK',*core,'src/duet.c')
+show=out/('screengrab.exe' if os.name=='nt' else 'screengrab')
+run(*cc,*core,'tests/screengrab.c','-o',show);run(show,'--stills')
 native('tour','-DRAMBLE_LINK',*core,'src/duet.c');wav('tour')
 native('afterimage',*core)
 native('lens',*core);wav('lens')

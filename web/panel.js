@@ -63,10 +63,10 @@ function navTurn(name,d){
     el.angle+=d*18
     if(name==='SELECT')command(5,d)
     if(name==='PRESETS'){
-      if(s[1]&&!s[3])command(4,d)
+      if(s[1]&&!s[3])command(8,d)
       else {releaseNotes();worker.postMessage({trackDelta:d})}
     }
-    if(name==='ALGO')command(s[1]&&!s[3]?8:4,d)
+    if(name==='ALGO')command(4,d)
   }
   el.setAttribute('aria-valuenow',name==='MASTER'?Math.round(masterLevel*100):(el.angle/18))
   el.style.setProperty('--angle',el.angle+'deg');lightKey(el);lightKey(keyRows[name])
@@ -181,19 +181,19 @@ function updatePanel(s){
   $('#transportState').className=record?'recording':live?'live':''
   Array.from($('#clockStrip').children).forEach((el,i)=>el.classList.toggle('lit',i===s[32]))
   updateBed(s)
-  const playTip=text?grid?'Turn K1 and K2 to choose a character. SEL inserts it. LFO returns to words.':'Type a line. Choose a word with ↑ ↓, then Tab. Enter speaks the draft.':
-    s[127]?running?'EDIT changes the next line over the beat. REC captures a clean voice.':'Press SEL to hear one line, EDIT to write, or PLAY to start the song.':$('#hint').textContent
+  const playTip=s[132]?'Press EDIT to write your first line, or SEL to load an example.':text?grid?'Turn K1 and K2 to choose a character. SEL inserts it. LFO returns to words.':'PLAY speaks. SEQ loops this line with the beat. ARP adds it to the song. REC captures it.':
+    s[127]?running?'EDIT changes the selected line over the beat. REC captures the sounding voice.':'SEL speaks this line. ENV starts a new one. SELECT chooses a phrase. PLAY starts the song.':$('#hint').textContent
   write('#playTip',playTip)
-  const select=scope?'':project?'Operation':source?'Sound':morph?'Destination':page?$('#browse .line').hidden?'':$('#selection').textContent:s[114]?'Channel':bus?'Effect':song?'Song row':grid?'Character':text?'Suggestion':s[11]?'Pitch':part?'Engine':track?'Drum lane':'Phrase'
-  const algo=scope||source||project||bus?'':text?'Cursor':song?'Section':morph?'':page?$('#algo').hidden?'':'Scale':part?s[27]===3?'Synth voice':s[27]<3?'Slice':'':track?'':'Voice'
-  const rotary={MASTER:'Output volume',SELECT:select,PRESETS:project||scope?'':text?'Voice':source?'Source bank':'Track',ALGO:algo}
+  const select=scope?'':project?'Operation':source?'Sound':morph?'Destination':page?$('#browse .line').hidden?'':$('#selection').textContent:bus===1?'Channel':bus?'Effect':song?'Song row':grid?'Character':text?'Suggestion':s[11]?'Pitch':part?'Engine':track?'Drum lane':'Phrase'
+  const algo=scope||source||project||bus?'':text?'Voice':song?'Section':morph?'':page?$('#algo').hidden?'':'Scale':part?s[27]===3?'Synth voice':s[27]<3?'Slice':'':track?'':'Voice'
+  const rotary={MASTER:'Output volume',SELECT:select,PRESETS:project||scope?'':text?'Cursor':source?'Source bank':'Track',ALGO:algo}
   const display={SELECT:bank||s[127]&&!text?two(s[2]):song?two(s[15]):grid?glyphName(s[21]):text?s[34]?`${s[33]+1}/${s[34]}`:'—':'',
-    PRESETS:text?voice[s[23]]:tracks[track],ALGO:text?s[37]:algo==='Voice'?voice[s[23]]:''}
+    PRESETS:text?s[37]:tracks[track],ALGO:algo==='Voice'?voice[s[23]]:''}
   for(const [k,v] of Object.entries(rotary)){
     const el=knobsByName[k];el.title=v?`${k} · ${v} · Drag or scroll`:'Not assigned'
     if(k!=='MASTER')el.querySelector('output').textContent=v?display[k]:''
     el.setAttribute('aria-disabled',!v);el.setAttribute('aria-valuetext',el.querySelector('output').textContent||v)
-    mapping(k,v,k==='SELECT'?(text&&!grid?'↑ ↓':'← →'):k==='ALGO'&&text&&!grid?'← →':k==='MASTER'?Math.round(masterLevel*100)+'%':'')
+    mapping(k,v,k==='SELECT'?(text&&!grid?'↑ ↓':'← →'):k==='PRESETS'&&text&&!grid?'← →':k==='MASTER'?Math.round(masterLevel*100)+'%':'')
   }
   document.querySelectorAll('#knobs .dial').forEach((el,i)=>{
     mapping('K'+(i+1),$('#knobs').hidden||el.hidden?'':el.querySelector('span').textContent,el.querySelector('output').textContent)
@@ -201,7 +201,7 @@ function updatePanel(s){
   const trigger=(k,d=1)=>()=>command(k,d)
   const click=id=>()=>$(id).click()
   const actions={
-    HOME:[$('#home').textContent,trigger(11)],SAVE:['Save locally',click('#save')],PLAY:[$('#play').textContent,trigger(1)],REC:[$('#rec').textContent,trigger(10)],
+    HOME:[$('#home').textContent,click('#home')],SAVE:['Save locally',click('#save')],PLAY:[$('#play').textContent,trigger(1)],REC:[$('#rec').textContent,click('#rec')],
     EDIT:[$('#edit').textContent,click('#edit')],GLO:['Mixer',trigger(32)],FX:[song?'Pause lane':'Effects',trigger(song?57:33)],
     SEL:[bank||song?'Edit selection':morph?(s[68]?'Disable':'Enable'):page?$('#activate').textContent:$('#sel').textContent,bank||song?trigger(2):morph||page?trigger(49):click('#sel')],
     ENV:bank||song?['Copy',trigger(38)]:part?['Envelope',trigger(46)]:null,
@@ -209,17 +209,33 @@ function updatePanel(s){
     SEQ:track===1&&running&&!song&&!bus&&!page&&!morph?['Fill',trigger(63)]:part&&!song&&!s[73]?['Steps',trigger(31)]:['Song',trigger(23)],
     LFO:song?['Loop',trigger(42)]:text?[grid?'Back to words':'Character grid',trigger(12)]:['Morph',trigger(53)],
     'OCT−':text?['Erase',trigger(7)]:pitch?['Lower range',click('#register button:first-child')]:['Previous',trigger(5,-1)],
-    'OCT+':text?['Next line',trigger(3)]:pitch?['Raise range',click('#register button:last-child')]:song||bank?['Queue',trigger(41)]:['Next',trigger(5)]
+    'OCT+':pitch?['Raise range',click('#register button:last-child')]:song||bank?['Queue',trigger(41)]:['Key map',trigger(72)]
   }
-  if(track===1&&!running&&!song&&!bus&&!page&&!morph&&!s[73])actions.SEL=null
+  if(s[127])actions.ENV=['New line',trigger(69)]
+  if(s[129])actions.SEQ=['Chop beat',trigger(73)]
+  if(s[134])actions['OCT+']=[s[134]>1?'Dry clip':'Drone',trigger(75)]
+  if(s[134]>1){mapping('SELECT','Drone character','← →');write('#playTip','SELECT chooses Aura, Hollow or Static. ALGO moves to another cut. OCT+ restores the original.')}
+  if(page===ORBIT)actions.SEL=['Clear step',trigger(6)]
+  if(page===ARP)actions.SEL=['Clear chord',trigger(6)]
+  if(s[11]&&!s[73]&&s[27]<3)actions.EDIT=['Layer new line',trigger(69)]
+  if(text&&s[127]){actions.SEQ=[$('#lineBeat').textContent,trigger(70)];actions.ARP=['Add bar to song',trigger(71)]}
+  if(track===1&&!running&&!song&&!bus&&!page&&!morph&&!s[73]&&!s[133])actions.SEL=null
   if(s[73]&&track===1)actions.SEL=['Back to song',trigger(2)]
   if(text&&!grid&&!s[34])actions.SEL=null
   if($('#edit').disabled)actions.EDIT=null
   if(!$('#option').hidden&&!morph&&!page)actions['OCT−']=[$('#option').textContent,click('#option')]
+  if(s[127]&&!text&&!running&&s[130])actions['OCT−']=['Play beat',trigger(74)]
   if(source){actions.EDIT=[$('#favorite').textContent,click('#favorite')];actions.LFO=['Random',trigger(67)];actions['OCT−']=[$('#cueDetail').textContent,click('#cueDetail')]}
   if(project||confirm||scope||record){
     for(const k of panelNames)if(!['HOME',...(project?['SEL','OCT−','OCT+']:confirm?['SEL']:record?['REC']:['PLAY'])].includes(k))actions[k]=null
-    if(confirm)actions.SEL=[$('#proceed').textContent,click('#proceed')]
+    if(confirm&&s[35]>=0){actions.REC=[$('#proceed').textContent,click('#proceed')];actions.SEL=null}
+    else if(confirm)actions.SEL=[$('#proceed').textContent,click('#proceed')]
+  }
+  if(s[128]){
+    for(const k of panelNames)actions[k]=null
+    actions.HOME=actions['OCT+']=['Back',trigger(72,0)]
+    actions['OCT−']=['Next page',trigger(5)]
+    mapping('SELECT','Map page','');write('#playTip','Turn SELECT to browse the cards. OCT+ returns.')
   }
   for(const k of panelNames){
     const el=panelButtons[k],item=actions[k]

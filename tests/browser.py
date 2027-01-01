@@ -68,6 +68,8 @@ with sync_playwright() as pw:
     silent = 'state.length>=109 && !state[0] && !state[7] && !state[8] && !state[63] && !context'
     next_item = '#browse [data-a="5,1"]'
     wait(silent)
+    wait('state[132] && state[133] && !state[10]')
+    click('#sel','!state[132] && state[10]===15 && !context')
     page.wait_for_timeout(7700)
     home = screen('player')
     click('#scope', 'state[109] && !context')

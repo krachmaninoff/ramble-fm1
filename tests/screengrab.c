@@ -1,5 +1,5 @@
-/* One uninterrupted minute at 120 BPM. Use the same input paths and audio
-   clock as the instrument. No player saves or pre-rendered audio. */
+/* One uninterrupted minute. 100 BPM, 72 video frames per bar. All sound,
+   including the sustained layer, comes from the live instrument. */
 #undef NDEBUG
 #include <assert.h>
 #include <stdio.h>
@@ -15,132 +15,161 @@ static void track(int t){action(TRACK,t-ui.track);assert(ui.track==t);}
 static void choose(const char *word){
     assert(ui.edit&&!ui.grid);
     for(int i=0;i<(int)ui.choices.count;i++)if(!strcmp(ui.choices.word[i],word)){
-        action(SELECT,i-ui.choice);assert(ui.choice==i);return;
+        action(SELECT,i-ui.choice);return;
     }
     fprintf(stderr,"Missing suggestion: %s\n",word);assert(0);
 }
-static void preview(int profile){
-    assert(!preview_line());action(VOICE,profile-project.bank[0].profile);
-    assert(project.bank[0].profile==profile);press(PLAY);
+static void note(int step,int pitch){
+    assert(ui.steps);action(KNOB+1,pitch-ui.note);action(DRUM,step);
 }
-static void start(void){
-    init();track(1);action(KNOB,20);action(KNOB+1,7);action(KNOB+3,3);
-    track(3);action(SELECT,SUB);press(STEPS);action(KNOB+2,19);press(EDIT);
-    action(VOICE,REESE-tone_dial(1,0,0));press(MIX);action(KNOB,-20);
-    track(1);action(KNOB,-35);press(HOME);
-    press(SONG);action(KNOB,REST);press(SELECT);action(KNOB,REST);press(HOME);
-    press(EDIT);while(project.bank[0].n)press(ERASE);press(EDIT);
-    assert(project.bpm==120&&project.order[0]==REST&&project.order[1]==REST);
-    press(PLAY);press(EDIT);
+static void mute(int t){assert(ui.bus==1);track(t);press(ACCEPT);}
+static void tone(int voice){
+    int i=ui.track-2;assert(i>=0&&project.patch[i].mode==SUB);
+    action(VOICE,voice-tone_dial(i,0,0));
 }
 static void perform(int f){
+    /* A question over a pulse. Build the first word on the hardware grid,
+       finish with suggestions, then print the emphatic answer. */
     switch(f){
-    /* Pick F, E, E on the grid, then let the recommendations finish the line. */
-    case 0:action(VOICE,-2);action(KNOB,64-project.bank[0].k[0]);press(GRID);break;
-    case 5:case 8:case 11:case 14:case 17:press(KNOB);break;
-    case 25:press(ACCEPT);break;
-    case 36:action(KNOB,-1);break;
-    case 45:case 58:press(ACCEPT);break;
-    case 70:assert(ui.grid&&!strcmp(project.bank[0].text,"FEE"));press(GRID);choose("FEEL");break;
-    case 93:press(ACCEPT);break;
-    case 106:choose("THE");break;
-    case 125:press(ACCEPT);break;
-    case 136:choose("BASS");break;
-    case 151:choose("BEAT");break;
-    case 170:press(ACCEPT);break;
-    case 185:press(ERASE);press(GRID);break;
-    case 189:case 193:case 197:press(KNOB+1);break;
-    case 201:action(KNOB,-2);break;
-    case 212:press(ACCEPT);break;
-    case 230:press(GRID);assert(!strcmp(project.bank[0].text,"FEEL THE BEAT?"));break;
-    /* Same speaker, words and dials. Only the punctuation changes. */
-    case 240:preview(MARA);break;
-    case 279:assert(!preview_line());press(GRID);press(ERASE);break;
-    case 283:press(KNOB);break;
-    case 289:press(ACCEPT);break;
-    case 296:press(GRID);assert(!strcmp(project.bank[0].text,"FEEL THE BEAT!"));break;
-    case 300:preview(MARA);break;
-    case 360:preview(ROWAN);break;
-    case 420:preview(ELLIS);break;
-    case 477:press(EDIT);press(SONG);action(SELECT,-ui.bar);break;
-    case 495:action(KNOB,-REST);break;
-    case 512:press(SELECT);break;
-    case 527:action(KNOB,1-REST);break;
-    case 548:assert(project.order[0]==0&&project.order[1]==1);press(HOME);press(PHRASES);break;
-    case 576:press(HOME);break;
-    /* Catch the first line cleanly. The same take feeds all three engines. */
-    case 600:press(REC);assert(audio.record==0&&feed==-1);break;
-    case 654:press(REC);assert(ui.track==2&&takes[slots[0]].cuts.count>=3);
-        assert(takes[slots[0]].origin.profile==ELLIS);
-        assert(!strcmp(takes[slots[0]].origin.text,"FEEL THE BEAT!"));break;
-    case 660:press(MIX);track(0);press(ACCEPT);break;
-    case 688:press(MIX);track(2);press(KNOB+2);press(ACCEPT);break;
-    case 720:press(VOICE);action(NOTE,0);break;
-    case 735:action(NOTE,7);break;
-    case 750:action(NOTE,12);break;
-    case 765:action(VOICE,-1);action(NOTE,0);break;
-    case 780:press(SELECT);assert(project.patch[0].mode==GRAIN);break;
-    case 826:press(ACCEPT);assert(project.patch[0].freeze);break;
-    case 873:press(DETAIL);break;
-    case 897:action(DETAIL,0);break;
-    case 900:press(SELECT);press(KNOB);break;
-    case 924:press(KNOB);assert(project.patch[0].ratio==2);break;
-    case 958:action(KNOB+2,-7);break;
-    case 988:action(KNOB+3,18);break;
-    /* Shape the pad, print it with the groove, then play the print. */
-    case 1020:press(FX);press(KNOB);break;
-    case 1080:press(FX);action(KNOB,38);press(DETAIL);press(KNOB+1);press(KNOB);break;
-    case 1110:action(DETAIL,0);break;
-    case 1140:press(FX);action(KNOB,55);break;
-    case 1154:press(ACCEPT);break;
-    case 1183:press(ACCEPT);break;
-    case 1200:press(MIX);track(4);break;
-    case 1260:press(REC);assert(feed==-2&&audio.record==2);break;
-    case 1320:assert(audio.record<0&&takes[slots[2]].n==CAP&&takes[slots[2]].peak);press(PLAY);press(KNOB+2);press(ACCEPT);break;
-    case 1378:action(NOTE,7);break;
-    case 1410:press(ACCEPT);press(HOME);press(MIX);press(ACCEPT);press(MIX);track(1);press(PLAY);break;
-    case 1424:press(FILL);break;
-    case 1470:track(3);press(STEPS);break;
-    case 1500:action(KNOB+1,7);action(DRUM,5);break;
-    case 1530:press(EDIT);press(EUCLID);action(KNOB+1,3);press(ACTIVATE);break;
-    case 1560:action(KNOB+2,3);break;
-    case 1590:press(ACTIVATE);press(HOME);track(3);press(MORPH);press(SELECT);
-        action(KNOB,-67);action(KNOB+1,67);press(KNOB+3);press(ACCEPT);break;
-    case 1660:press(HOME);press(SCOPE_VIEW);break;
-    case 1725:press(HOME);action(VOICE,PULSE_VOICE-project.bank[0].profile);break;
-    case 1794:press(PANIC);break;
+    case 0:assert(empty_drums()&&!project.bank[0].n);break;
+    case 10:press(EDIT);break;
+    case 17:press(GRID);break;
+    case 22:action(KNOB,22);break;
+    case 26:press(ACCEPT);break;
+    case 30:action(KNOB,-22);break;
+    case 34:press(ACCEPT);break;
+    case 38:press(GRID);action(TYPE,'K');break;
+    case 42:choose("WAKE");break;
+    case 50:press(ACCEPT);choose("THE");break;
+    case 56:press(ACCEPT);break;
+    case 59:action(TYPE,'C');break;
+    case 62:action(TYPE,'I');choose("CITY");break;
+    case 69:press(ACCEPT);break;
+    case 75:press(ERASE);press(GRID);action(KNOB+1,3);action(KNOB,2);break;
+    case 84:press(ACCEPT);break;
+    case 90:press(GRID);action(VOICE,-2);action(KNOB,-12);break;
+    case 108:assert(!strcmp(project.bank[0].text,"WAKE THE CITY?"));press(LINE_BEAT);break;
+    case 151:press(ERASE);press(GRID);press(KNOB);break;
+    case 162:press(ACCEPT);press(GRID);break;
+    case 180:assert(!strcmp(project.bank[0].text,"WAKE THE CITY!"));action(REC,3);break;
+    case 239:assert(can_chop()&&ui.track==2&&takes[slots[0]].cuts.count>=4);press(CHOP);break;
+
+    /* Answer the last cut an octave down, then pitch the pickup into the
+       backbeat. Change the pocket underneath, keeping the phrase intact. */
+    case 265:action(VOICE,2);break;
+    case 277:note(8,-5);break;
+    case 291:action(VOICE,2);note(14,7);break;
+    case 306:action(KNOB+3,36);break;
+    case 326:track(1);break;
+    case 344:action(KNOB+1,5);action(KNOB+3,4);break;
+    case 370:action(DRUM,6);break;
+    case 388:action(SELECT,2);action(DRUM,7);action(DRUM,15);break;
+    case 410:press(FILL);break;
+    case 431:track(4);break;
+    case 443:action(SELECT,SUB);tone(DEEP_BASS);action(KNOB+1,25);break;
+    case 457:press(STEPS);note(0,-2);break;
+    case 470:note(6,5);break;
+    case 484:note(9,1);break;
+    case 498:note(13,-4);break;
+    case 521:press(STEPS);press(MIX);action(KNOB,-17);break;
+    case 545:track(2);action(KNOB,-19);action(KNOB+1,-28);action(KNOB+2,29);break;
+    case 566:press(FX);press(FX);action(KNOB+1,20);action(KNOB+2,12);break;
+    case 590:press(DETAIL);press(KNOB);press(KNOB+1);break;
+
+    /* A second speaker. The dry print is heard once against the first
+       pattern, then a single tap suspends the voice over the bass. */
+    case 610:action(DETAIL,0);press(HOME);press(NEW_LINE);assert(ui.focus==1);break;
+    case 666:action(VOICE,-3);action(KNOB,-11);break;
+    case 684:assert(!strcmp(project.bank[1].text,"INTO THE NIGHT."));action(REC,3);break;
+    case 748:assert(ui.track==3&&can_chop());press(DRONE_VIEW);break;
+    case 780:action(KNOB+1,-2);break;
+    case 804:action(KNOB+2,11);break;
+    case 828:press(MIX);action(KNOB+1,32);break;
+    case 852:track(1);press(MIX);press(FILL);break;
+    case 892:track(4);tone(REESE);break;
+    case 922:press(MIX);break;
+
+    /* Subtract one layer at a time. Leave the cloud and a chord made
+       from the former bass track, then bring the words back in space. */
+    case 954:mute(2);break;
+    case 972:mute(1);break;
+    case 991:track(4);press(MIX);press(STEPS);press(ACCEPT);break;
+    case 1010:press(STEPS);tone(HALO);press(DETAIL);press(KNOB+2);break;
+    case 1026:action(DETAIL,0);press(MIX);action(KNOB+3,74);press(MIX);break;
+    case 1044:action(NOTE,-2);break;
+    case 1080:action(NOTE,5);break;
+    case 1116:action(NOTE,1);break;
+    case 1152:action(NOTE,-4);break;
+    case 1168:press(HOME);break;
+    case 1188:press(ACCEPT);break;
+    case 1228:track(4);press(DETAIL);action(KNOB+2,-1);action(DETAIL,0);tone(DEEP_BASS);break;
+    case 1240:press(STEPS);press(ACCEPT);break;
+    case 1244:note(3,10);break;
+    case 1248:note(11,8);break;
+    case 1251:press(STEPS);press(MIX);action(KNOB+3,-74);break;
+    case 1259:mute(1);mute(2);break;
+
+    /* Last six bars: the bass returns, hats open up, chops stretch out
+       of time and snap back. A final unaccompanied answer and FX decay. */
+    case 1284:track(1);press(MIX);press(KNOB+2);break;
+    case 1320:track(2);press(STEPS);break;
+    case 1348:press(KNOB+2);break;
+    case 1392:press(KNOB+2);break;
+    case 1424:action(KNOB+2,-2);break;
+    case 1443:press(STEPS);track(1);press(FILL);break;
+    case 1480:press(SCOPE_VIEW);break;
+    case 1540:press(HOME);press(MIX);break;
+    case 1584:mute(4);break;
+    case 1620:mute(1);break;
+    case 1656:mute(2);break;
+    case 1664:press(HOME);action(SELECT,-1);break;
+    case 1692:press(PLAY);press(ACCEPT);break;
     }
-    if(f>=339&&f<357&&f%3==0)press(KNOB);
-    if(f>=363&&f<387&&f%3==0)action(KNOB+1,-1);
-    if(f>=396&&f<414&&f%3==0)press(KNOB+2);
-    if(f>=426&&f<459&&f%3==0)action(KNOB+3,2);
-    if(f>=786&&f<822&&f%2==0)action(KNOB,-2);
-    if(f>=828&&f<870&&f%3==0){action(KNOB+1,3);action(KNOB+2,2);}
-    if(f>=1030&&f<1076&&f%2==0)action(KNOB+1,f<1052?-4:4);
+    if(f>=618&&f<663&&(f-618)%3==0)action(TYPE,"INTO THE NIGHT."[(f-618)/3]);
 }
-int main(void){
+int main(int argc,char **argv){
+    /* Feed the manual from the same performance, without keeping the
+       full raw movie in a normal build. Keep the order in screens.py. */
+    static const int shots[]={4,45,80,122,192,232,296,412,503,796,1098,1699};
+    FILE *stills=NULL;unsigned shot=0;
+    if(argc>1){
+        assert(argc==2&&!strcmp(argv[1],"--stills"));
+        stills=fopen("build/first.rgb","wb");assert(stills);
+    }
 #ifdef _WIN32
     assert(_setmode(_fileno(stdout),_O_BINARY)!=-1);
 #endif
-    start();float peak=0;unsigned sounded=0;
+    empty_project();float peak=0;unsigned sounded=0;double energy=0,side=0;
     for(int f=0;f<1800;f++){
         perform(f);
-        if(f>=780&&f<1020)assert(heads[0].running);
+        if(f>=108&&f<1692)assert(audio.run&&audio.frames==(unsigned)(f-108)*1470);
         int16_t block[1470*2];
         for(int pos=0;pos<1470;){
             int n=1470-pos;if(n>FRAMES)n=FRAMES;
             float *s=render(n);
             for(int j=0;j<n;j++){
                 float l=s[j],r=second[j];assert(l<1&&l>-1&&r<1&&r>-1);
-                if(l>peak)peak=l;if(l< -peak)peak=-l;
-                if(l>.001f||l<-.001f)sounded++;
+                float a=l<0?-l:l,b=r<0?-r:r;if(a>peak)peak=a;if(b>peak)peak=b;
+                if(a>.001f||b>.001f)sounded++;
+                energy+=l*l+r*r;side+=(l-r)*(l-r);
                 block[2*(pos+j)]=l*32767;block[2*(pos+j)+1]=r*32767;
-            }
-            pos+=n;
+            }pos+=n;
         }
-        assert(fwrite(draw(8000+f*1000/30),2,57600,stdout)==57600);
-        assert(fwrite(block,2,2940,stdout)==2940);
+        if(f>=108&&(f-107)%72==0){
+            fprintf(stderr,"bar %02d energy %7.1f side %6.1f\n",(f-107)/72,energy,side);
+            assert(energy>1);energy=side=0;
+        }
+        uint16_t *lcd=draw(8000+f*1000/30);
+        if(stills){
+            if(shot<sizeof shots/sizeof *shots&&f==shots[shot]){
+                assert(fwrite(lcd,2,57600,stills)==57600);shot++;
+            }
+        }else{
+            assert(fwrite(lcd,2,57600,stdout)==57600);
+            assert(fwrite(block,2,2940,stdout)==2940);
+        }
     }
-    assert(sounded>RATE*40&&peak>.1f);
+    assert(!audio.run&&!preview_line()&&sounded>RATE*40&&peak>.1f);
+    if(stills)assert(shot==sizeof shots/sizeof *shots&&!fclose(stills));
     fprintf(stderr,"60s native display, peak %.3f, %u active samples\n",peak,sounded);
 }

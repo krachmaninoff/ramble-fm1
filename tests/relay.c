@@ -72,21 +72,23 @@ int main(void){
     fclose(screen);fclose(audiofile);
     /* Compare against the settled lettering, not the total light in the
        frame: a burst can be very bright while erasing the actual name. */
-    init();memcpy(old,draw(6000)+240*89,240*40*sizeof *old);
-    int maximum=0,at91=0,ink=0;
-    for(int f=68;f<=199;f++){
+    init();memcpy(old,draw(3450)+240*89,240*40*sizeof *old);
+    int maximum=0,ink=0,fronts=0;
+    for(int f=46;f<=106;f++){
         uint16_t *p=draw(f*1000/30)+240*89;int visible=0;ink=0;
         for(int j=0;j<240*40;j++)if((old[j]&31)>=26){
             ink++;visible+=(p[j]&31)>=20;
         }
-        if(f==91)at91=visible;
+        int front=0;
+        for(int j=0;j<240*80;j++)front+=!!(p[j-240*89]&31);
+        if(front>100)fronts++;
         if(visible>maximum)maximum=visible;
         assert(ink>2000&&visible+ink/25>=maximum);
-        if(f>=141)assert(visible*100>=ink*98);
+        assert(visible*100>=ink*98);
     }
-    assert(at91>ink/4&&at91<ink*2/3);
-    printf("Single exposure: %d%% of settled lettering present at frame 91; held through 199\n",at91*100/ink);
-    for(unsigned t=0;t<7400;t+=137){
+    assert(fronts>25);
+    printf("Spoken mark: full name held through %d frames of pressure fronts\n",fronts);
+    for(unsigned t=0;t<3920;t+=71){
         init();draw(t);int n=project.bank[0].n;
         action(TYPE,'X');draw(t+1);draw(7500);
         assert(ui.edit&&ui.skip&&ui.gesture==1&&project.bank[0].n==n+1);
@@ -95,7 +97,7 @@ int main(void){
     }
     init();ui.reduce=1;
     memcpy(old,draw(0)+240*60,sizeof old);
-    assert(!memcmp(old,draw(7000)+240*60,sizeof old));
-    assert(memcmp(old,draw(7400)+240*60,sizeof old));
-    puts("Silent boot through home, reduced motion and first action at 55 offsets passed");
+    assert(!memcmp(old,draw(3919)+240*60,sizeof old));
+    assert(memcmp(old,draw(3920)+240*60,sizeof old));
+    puts("Silent boot through home, reduced motion and first action at 56 offsets passed");
 }

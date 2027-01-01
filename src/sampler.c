@@ -65,8 +65,9 @@ static void bounds(int i,const Take *t,int first,int end,int *lo,int *hi){
     const Detail *d=&project.detail[i];const uint8_t *trim=project.patch[i].trim;
     int base=end?t->cuts.at[first]:0,n=end?t->cuts.at[end]-base:(int)t->n;
     if(n<3){*lo=base;*hi=base+n;return;}
-    int a=quotient(n*trim[0],127)+(end?0:d->fine[0]);
-    int b=quotient(n*trim[1],127)-(end?0:d->fine[1]);
+    int scale=t->stride?2:1;
+    int a=quotient(n*trim[0],127)+(end?0:d->fine[0]*scale);
+    int b=quotient(n*trim[1],127)-(end?0:d->fine[1]*scale);
     *lo=base+lim(a,0,n-3);*hi=lim(base+b,*lo+3,base+n);
 }
 Slice slice_info(int i,int selection){
@@ -116,10 +117,11 @@ static void fine_turn(int i,int k,int delta){
            detent to keep a one-source-sample step in either direction. */
         uint8_t *trim=project.patch[i].trim;int n=t->n;
         int a=k?trim[0]+4:0,b=k?127:trim[1]-4;
-        int x=lim((k?s.hi:s.lo)+delta,quotient(n*a,127),quotient(n*b,127));
+        int scale=t->stride?2:1;
+        int x=lim((k?s.hi:s.lo)+delta*scale,quotient(n*a,127),quotient(n*b,127));
         int coarse=k?(127*x+n-1)/n:((x+1)*127-1)/n;
         coarse=lim(coarse,a,b);trim[k]=coarse;
-        d->fine[k]=k?quotient(n*coarse,127)-x:x-quotient(n*coarse,127);
+        d->fine[k]=(k?quotient(n*coarse,127)-x:x-quotient(n*coarse,127))/scale;
     }
 }
 /* A short pitch-aligned sustain window per voice. Only indices and the
@@ -197,7 +199,7 @@ void sampler_morph(int i,const int v[5]){
     m->pos=v[0];m->density=v[2];
     if(m->fine!=v[4]){
         m->fine=v[4];
-        if(h->running&&h->mode==STRETCH)sample_rate(i,.25f*key_ratio(b->key+stretch_tune(i)));
+        if(h->running&&h->mode==STRETCH)sample_rate(i,key_ratio(b->key+stretch_tune(i))/take_stride(&takes[h->take]));
     }
 }
 static void start_sample(int i,int key,int keep,int selection){
@@ -216,7 +218,7 @@ static void start_sample(int i,int key,int keep,int selection){
     }
     *h=(Head){.running=1,.mode=p->mode,.take=take,.slice=selection,.pos=pos,.newer=pos,.old=pos,
               .played=keep?h->played:0,.meter=h->meter,.last=h->last,
-              .reverse=p->trim[2]==2,.rate=.25f*key_ratio(key+(p->mode==STRETCH?stretch_tune(i):tune(p))),.seed=3187u+i};
+              .reverse=p->trim[2]==2,.rate=key_ratio(key+(p->mode==STRETCH?stretch_tune(i):tune(p)))/take_stride(&takes[take]),.seed=3187u+i};
     if(keep)sample_rate(i,h->rate);
     blend(h,b,project.detail[i].fade);
 }
@@ -297,16 +299,17 @@ void sampler_turn(int i,int k,int d){
         if(k==3){int v=lim(p->cents_lo+256*p->cents_hi+d,0,1200);p->cents_lo=v;p->cents_hi=v>>8;}
         if(h->running&&h->mode==STRETCH){
             Playback *b=&playback[i];
-            if(k>=2)sample_rate(i,.25f*key_ratio(b->key+stretch_tune(i)));
+            if(k>=2)sample_rate(i,key_ratio(b->key+stretch_tune(i))/take_stride(&takes[h->take]));
             if(k!=1)b->match.ready=0;
         }
     }
 }
 static float sample(const Take *t,float pos,int lo,int hi){
-    if(pos<=lo)return t->pcm[lo]*(1.f/32768);
-    if(pos>=hi-1)return t->pcm[hi-1]*(1.f/32768);
+    if(pos<=lo)return take_pcm(t,lo)*(1.f/32768);
+    if(pos>=hi-1)return take_pcm(t,hi-1)*(1.f/32768);
     int j=(int)pos;
-    return (t->pcm[j]+(t->pcm[j+1]-t->pcm[j])*(pos-j))*(1.f/32768);
+    int a=take_pcm(t,j),b=take_pcm(t,j+1);
+    return (a+(b-a)*(pos-j))*(1.f/32768);
 }
 static unsigned random_step(Head *h){return h->seed=h->seed*1664525u+1013904223u;}
 /* A short equal-time overlap across the end of the trim, also used when
@@ -372,8 +375,19 @@ static float cloud(int i,Head *h,Playback *b,const Patch *p,const Take *t,int cr
             float delta=((int)(random_step(h)>>16)-32768)*(1.f/65536)*p->grain[3]*.01f*n;
             if(lock)delta+=b->cloud.offset;
             b->cloud.offset=0;b->cloud.best=1e30f;b->cloud.recent=j;
-            float x=h->pos-lo+delta-h->rate*(duration*.5f);
-            *g=(Particle){.pos=lo+wrap(x,n-cross),.rate=h->rate,.duration=duration};
+            float rate=h->rate;
+            int bed=atmosphere(i);
+            if(bed){
+                /* Drift at birth only. Each fragment keeps its own pitch
+                   until its window ends; the underlying sample stays dry. */
+                static const float octave[][8]={
+                    {.5f,1,1.003f,1.5f,.501f,.997f,2,1.002f},
+                    {1,.501f,.995f,1.005f,.5f,.751f,1,.998f},
+                    {.49f,1.04f,1.96f,.71f,.97f,1.52f,.52f,1.03f}};
+                rate*=octave[bed-1][birth[i]&7]*(1+((int)(h->seed&255)-128)*.000025f);
+            }
+            float x=h->pos-lo+delta-rate*(duration*.5f);
+            *g=(Particle){.pos=lo+wrap(x,n-cross),.rate=rate,.duration=duration};
             Emission *e=&emissions[i][birth[i]++&(GRAIN_TRAILS-1)];
             e->born=h->played;e->start=(uint16_t)g->pos;e->seed=(uint16_t)(h->seed>>12);
             e->span=(uint16_t)lim((int)(g->rate*duration),1,65535);e->life=(uint16_t)duration;
@@ -406,7 +420,7 @@ static float grain(int i,Head *h,Playback *b,const Patch *p,const Take *t){
         wet=half?.5f*(b->cloud.prior+b->cloud.wet):b->cloud.wet;
     }
     if(!p->freeze){
-        advance(&h->pos,(d->scan-100)*.0025f,&b->error);
+        advance(&h->pos,(d->scan-100)*.01f/take_stride(t),&b->error);
         if(h->pos>=hi)h->pos-=n;
         if(h->pos<lo)h->pos+=n;
     }
@@ -573,7 +587,7 @@ static float release(Head *h){
 static float transport(int i,Head *h,Playback *b,const Take *t,const Patch *p){
     int lo=b->lo,hi=b->hi;
     if(h->mode==GRAIN)return grain(i,h,b,grain_patch(i),t);
-    float step=h->mode==CLIP?h->rate:.25f/(8<<p->ratio);
+    float step=h->mode==CLIP?h->rate:1.f/(take_stride(t)*(8<<p->ratio));
     if(h->reverse)step=-step;
     float s=h->mode==CLIP?sample(t,h->pos,lo,hi):stretch(i,h,b,t,step);
     int fade=project.detail[i].fade;

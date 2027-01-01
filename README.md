@@ -1,6 +1,6 @@
 # RAMBLE
 
-**krachmaninoff · M-VAVE FM-1 · 1.2.0**
+**krachmaninoff · M-VAVE FM-1 · 1.3.0**
 
 Type a sentence. Let a second voice answer it over a beat. Record one word, freeze the vowel and play it from the keys. RAMBLE is a five-track groovebox with offline speech, drums and three independent synth or sample tracks.
 
@@ -8,32 +8,60 @@ Type a sentence. Let a second voice answer it over a beat. Record one word, free
 
 [**Play RAMBLE**](https://krachmaninoff.github.io/ramble-fm1/) · [The Firmware Hub](https://thefirmwarehub.com/firmware/ramble/) · [Firmware and checksums](https://github.com/krachmaninoff/ramble-fm1/releases) · [Controls PDF](docs/RAMBLE-Cheat-Sheet.pdf) · [Illustrated guide](docs/RAMBLE.pdf) · [Installation and return](#installation-and-return) · [Offline player](#local-player-and-reference) · [Build](#build-locally)
 
-## First sound
+## New in 1.3 · From a sentence to a beat
 
-[Watch RAMBLE 1.2.0](docs/RAMBLE-1.2.0.mp4) · Pick **F E E** on the character grid, follow the word suggestions to **FEEL THE BEAT**, then change **?** to **!**. Hear Mara, Rowan and Ellis, freeze a vowel and resample the mix.
+[**Watch RAMBLE 1.3.0 · Wake the City**](docs/RAMBLE-1.3.0.mp4) · One minute on the native screen with RAMBLE’s own stereo output. Start with **WAKE THE CITY?** and turn the reply into a rhythm. Follow along on [page 2 of the cheat sheet](docs/RAMBLE-Cheat-Sheet.pdf#page=2).
+
+| Time | What to watch for |
+|:---|:---|
+| 0:00 | Use the letter grid and suggested words. Hear Mara ask the question, then change `?` to `!`. |
+| 0:06 | Print the answer to A, chop it into six hits and pitch individual syllables. |
+| 0:11 | Change the drums, write a bass part on C and send the cuts through a clocked delay. |
+| 0:20 | Write **INTO THE NIGHT.** with Rowan. Print it to B, then tap OCT+ for a sustained Aura layer. |
+| 0:32 | Drop the beat out. Play Halo chords over the drone and bring the words back. |
+| 0:42 | Bring the drums and bass back together. Move the chops through Grain and Stretch, then strip the groove back to the voice. |
+
+### Make your own beat
+
+With no saved project, RAMBLE opens on an empty line with blank drums. **EDIT · Write** starts typing. **SEL · Example** loads the two-line example instead. To start over, return to stopped VOICE, press **HOME · New Song**, then **SEL** to review. Turn SELECT to Apply and press SEL. This replaces unsaved work. SAVE writes the project separately.
+
+1. Type a short line such as **IN THE DARK**. The first 26 keys are A–Z, the last is space. **PLAY** speaks it. To hear it over drums, press **SEQ · Beat**. This adds a pulse if the drum grid is empty. Press SEQ again to stop that loop.
+2. Press **REC · Print** while editing. RAMBLE speaks the whole line from the start, marking words and syllables. **HOME** cancels. Once CLIP appears, press **SEQ · Chop**. Six hits are ready to edit. This shortcut only writes into an empty pattern.
+3. Turn **ALGO** to choose a cut, **K2** for pitch. Tap a white key to place it. Tap a matching hit again to clear it, or hold **OCT−** and tap a white key to erase any hit. **OCT− + ENV** undoes a change. **K3 Warp** turns the cuts into grains or stretched sounds; **K4 Space** sends them to the shared plate. **SEQ** returns to the sound controls.
+4. From the clip steps, press **EDIT · New line**. Write a reply and repeat **REC → SEQ**. The next free track plays between the first line’s hits. **PLAY** stops and restarts the beat from sample steps. **SAVE** keeps the project. From VOICE after recall, tap **OCT− · Beat** to play the chopped patterns or **PLAY · Song** for the arrangement including its spoken lines.
+
+For whole phrases, press **ARP · Add bar** in the text editor to append the current line to the song. **EDIT · Done** keeps your words without adding a bar. Hold **OCT+** and turn **SELECT** to browse the on-device controls map. Release to return. On the web panel tap **OCT+** on VOICE to open or close it.
+
+### Make a drone from speech
+
+From CLIP, tap **OCT+ · Drone**. RAMBLE finds a strong region of the selected sound and holds overlapping fragments at slightly different pitches. Turn **SELECT** between **Aura** (open and bright), **Hollow** (low and slow) and **Static** (short, scattered grains). **ALGO** moves to a word or syllable. K1–K4 adjust position, pitch, width and reverb send. **SEL** stops or starts the layer. Tap **OCT+** again to return to the original sound. **OCT+ + REC** bakes a playing part to another take. Use MIX to include shared effects.
+
+**Save compatibility:** Long prints and drone layers use project format **V15**, which requires RAMBLE 1.3.0 or later. Back up before switching builds. On recall, a drone reopens silently; Dry Clip returns to a neutral clip of the same take. The previous live knob settings are only held until reload.
+
+### Voices and text
 
 **SEL speaks one line. PLAY starts the song.** While typing, PLAY previews your draft without starting the drums. Tap again to stop the preview. If a beat is already running, it keeps going.
 
-**New in 1.2: Rowan, Mara and Ellis.** From Deadpan, turn **ALGORITHM** left one click for Ellis, two for Mara or three for Rowan. While typing, turn **PRESETS** instead. Rowan has a lower register, Mara a higher one and Ellis sits between them. Try **CAN YOU HEAR ME?** and **WHERE ARE YOU GOING?** The first lifts gently; the second settles. Start with RATE 64, PITCH 48, FORM 64 and AIR 15. Use SEL to hear an entire sentence before fitting it into a bar.
+**Rowan, Mara and Ellis.** From Deadpan, turn **ALGORITHM** left one click for Ellis, two for Mara or three for Rowan. This works while typing too. Rowan has a lower register, Mara a higher one and Ellis sits between them. Try **CAN YOU HEAR ME?** and **WHERE ARE YOU GOING?** The first lifts gently; the second settles. Start with RATE 64, PITCH 48, FORM 64 and AIR 15. Use SEL to hear an entire sentence before fitting it into a bar.
 
 All three run offline. Each has its own acoustic and intonation models. Emphasis follows the phrase automatically. Pronunciation is still rule-based and unfamiliar words can sound synthetic. The [local build](#build-locally) includes dry listening examples in `build/Rowan.wav`, `build/Mara.wav` and `build/Ellis.wav`.
 
 **Punctuation shapes delivery.** Try `WE ARE READY, WE CAN GO.` on Mara. Change the comma to a period, exclamation mark or question mark and press SEL after each edit. A comma leaves the voice open for the next words. A period settles and pauses longer. An exclamation puts more weight on the stressed words, then falls. A yes/no question lifts gently; questions beginning with *where*, *what* or *how* usually settle. Deadpan keeps its fixed pitch. Listen to `build/Punctuation.wav` for the four readings at one rate and gain.
 
-**Writing a line:** On an empty line, type at the cursor beside **TYPE A LINE**. The first letter replaces the prompt. The waveform follows the voice below your words. The suggested words sit directly above SELECT and SEL. K1–K4 stay in the same positions as on VOICE.
+**Writing a line:** Type beside **TYPE A LINE**. The key diagram and suggested words stay below the text during preview. Outlined labels such as SELECT are encoders. Filled labels such as SEL are buttons. K1–K4 stay in the same positions as on VOICE.
 
-Turn **ALGORITHM** on VOICE or **PRESETS** while typing. Alongside Deadpan, Warm, Clear and Hush, **Gravel** alternates strong and weak pulses for a low rasp, **Glass** brightens short vowels, **Pulse** gives each sound a percussive attack, and **Choir** adds a second tone a fifth above the voice.
+Turn **ALGORITHM** to change the voice. Alongside Deadpan, Warm, Clear and Hush, **Gravel** alternates strong and weak pulses for a low rasp, **Glass** brightens short vowels, **Pulse** gives each sound a percussive attack, and **Choir** adds a second tone a fifth above the voice.
 
 Rowan, Mara or Ellis in a phrase or a recording’s origin requires **V14**, readable from RAMBLE 1.2.0. Gravel, Glass, Pulse and Choir require V13, readable from 1.1.0. Earlier voices keep the previous save format appropriate to the other settings. Keep a backup before switching versions.
 
-![RAMBLE: a one-press voice preview, word suggestions, character grid, frozen grain and a 32× stretch](docs/speech.png)
+![RAMBLE: suggestions, character grid, whole-line print, pitched cuts and a sustained drone](docs/speech.png)
 
-| Hear a line | Finish a word | Pick a character | Freeze a vowel | Stretch a take |
+| Finish a word | Pick a character | Print a line | Chop a beat | Make a drone |
 |:---:|:---:|:---:|:---:|:---:|
-| VOICE → SEL | EDIT → SELECT → SEL | EDIT → LFO → K1/K2 → SEL | GRAIN → SEL while playing | STRETCH → K1 |
+| SELECT → SEL | LFO → K1/K2 → SEL | TEXT → REC | CLIP → SEQ | CLIP → tap OCT+ |
 
-1. **Write a reply.** Turn SELECT to line 02. Press EDIT, type a few letters and accept a suggestion with SEL. Turn PRESETS to try another voice. Press PLAY to hear it, then EDIT to finish.
-2. **Catch a word.** On VOICE, press SEL and tap REC while the line speaks. REC finishes early. HOME cancels. The original text stays editable.
+1. **Write a reply.** Turn SELECT to line 02. Press EDIT, type a few letters and accept a suggestion with SEL. Turn ALGORITHM to try another voice. Press PLAY to hear it, then EDIT to finish.
+2. **Catch a word.** On VOICE, press SEL and tap OCT+ with REC while the line speaks. REC finishes early. HOME cancels. The original text stays editable.
 3. **Play the recording.** On the new clip, turn ALGORITHM to choose a word or syllable. Play it on the keys. Turn SELECT to GRAIN, start it with SEL, then tap SEL again to freeze the scan.
 
 **Panic:** press both octave buttons together to cut playback and discard an unfinished recording. In the browser, use **Panic**.
@@ -42,14 +70,14 @@ Rowan, Mara or Ellis in a phrase or a recording’s origin requires **V14**, rea
 
 RAMBLE targets the M-VAVE FM-1 (`FM-1_62873104`). Back up your work using your current firmware's backup method before changing firmware. RAMBLE cannot import other firmwares' projects or samples. Browser exports only back up the browser project.
 
-Check the version shown on [The Firmware Hub](https://thefirmwarehub.com/firmware/ramble/) before installing. For a manual update, download the firmware and `SHA256SUMS` from the same [GitHub release](https://github.com/krachmaninoff/ramble-fm1/releases). For 1.2.0 on Windows, compare `Get-FileHash .\RAMBLE-1.2.0.fwsc -Algorithm SHA256` with the matching entry in `SHA256SUMS`. With an existing M-Bootloader, choose the normal firmware update in [M-Flasher](https://github.com/jvitkauskas/m-flasher), never **Flash Bootloader**. Keep power connected until the update finishes. Stop on any model or verification error. To leave RAMBLE, use the included update loader with another compatible package. Switching back does not restore lost data.
+Check the version shown on [The Firmware Hub](https://thefirmwarehub.com/firmware/ramble/) before installing. For a manual update, download the firmware and `SHA256SUMS` from the same [GitHub release](https://github.com/krachmaninoff/ramble-fm1/releases). For 1.3.0 on Windows, compare `Get-FileHash .\RAMBLE-1.3.0.fwsc -Algorithm SHA256` with the matching entry in `SHA256SUMS`. With an existing M-Bootloader, choose the normal firmware update in [M-Flasher](https://github.com/jvitkauskas/m-flasher), never **Flash Bootloader**. Keep power connected until the update finishes. Stop on any model or verification error. To leave RAMBLE, use the included update loader with another compatible package. Switching back does not restore lost data.
 
 The maker confirmed RAMBLE 1.2.0 working on an FM-1. The original [1.0.0 package](firmware/RAMBLE-1.0.0.fwsc) was installed from stock V15 and custom firmware, reported USB identity `FM-1_62873104` and successfully installed another firmware afterward. The two flash-chip profiles were tested separately in emulation.
 
-After fetching the pinned dependencies with `python tools/deps.py`, check a downloaded package offline from the repository root **at its matching tag**. For example, on `v1.2.0`, replace `SHA256_FROM_RELEASE` with the 64-character digest from `SHA256SUMS`:
+After fetching the pinned dependencies with `python tools/deps.py`, check a downloaded package offline from the repository root **at its matching tag**. For example, on `v1.3.0`, replace `SHA256_FROM_RELEASE` with the 64-character digest from `SHA256SUMS`:
 
 ```text
-node tests/mflasher.mjs RAMBLE-1.2.0.fwsc --expected-sha256 SHA256_FROM_RELEASE
+node tests/mflasher.mjs RAMBLE-1.3.0.fwsc --expected-sha256 SHA256_FROM_RELEASE
 ```
 
 ## Local player and reference
@@ -65,7 +93,7 @@ The **live key map** follows your current page. Press **E** to edit, type with t
 |---|---|
 | `RAMBLE-Cheat-Sheet.pdf` | Three A4 pages: panel controls by mode, quick keys and a 16-screen map |
 | `RAMBLE.pdf` | Six illustrated pages: first song, sampling, Session, band, motion and sources |
-| `screens/index.html` | 38 captioned screen captures, each linked to its native PNG |
+| `screens/index.html` | 42 captioned screen captures, each linked to its native PNG |
 | `Screens.png` | A single overview of the complete screen gallery |
 | `session/index.html` | Local rehearsal with independent instruments and simulated packets |
 | `RAMBLE-Trailer.mp4` | 60-second performance montage with an original RAMBLE score |
@@ -86,9 +114,9 @@ The **live key map** follows your current page. Press **E** to edit, type with t
 For a complete example in the browser open **Projects**, choose a starter song, confirm the replacement and press **Play**. Export unsaved work first. Each of the 16 examples opens an eight-bar arrangement with editable speech, a drum kit and three synth parts. These examples use the same project format as the panel. Nothing is saved automatically.
 
 1. Hear two lines trade bars. On VOICE, SELECT chooses the line to edit; the number beside PLAY identifies a different sounding line. ALGORITHM changes the voice for its next entry. K1–K4 adjust speed, pitch, tone and air.
-2. EDIT opens the text. Use A–Z and space, move with ALGORITHM, delete with OCT−, browse completions with SELECT and accept with SEL. LFO opens a 12-column picker. Turn K1 for a character, K2 for a row, press SEL to insert and LFO to return. SPACE spans the end of row four. EDIT exits. On the web, use the computer keyboard, arrows and Tab or the on-screen keys. Enter previews the text while editing.
+2. EDIT opens the text. Use A–Z and space, move with PRESETS, delete with OCT−, browse completions with SELECT and accept with SEL. LFO opens a 12-column picker. Turn K1 for a character, K2 for a row, press SEL to insert and LFO to return. SPACE spans the end of row four. EDIT exits. On the web, use the computer keyboard, arrows and Tab or the on-screen keys. Enter previews the text while editing.
 3. Use PRESETS for DRUMS. SELECT chooses kick, snare or hat. The 16 white keys toggle steps. K1 sets tempo. K2–K4 choose style, part and kit. HOME returns to VOICE.
-4. Press REC while a line is speaking. Press REC again to finish early, or HOME to discard the new recording. On an occupied sampler, a second REC confirms replacement. The editable line and captured audio are separate.
+4. On VOICE, REC prints the selected line from its beginning. OCT+ with REC catches live speech instead. Press REC again to finish early, or HOME to discard the recording. On an occupied sampler, a second REC confirms replacement. The editable line and captured audio are separate.
 5. SEL hears a clip. EDIT browses CLIP, GRAIN and STRETCH on the same take, followed by the synth bank (initially SUB) and CHIME. SEL engages the displayed engine. In a running grain cloud SEL freezes or releases its reading position. The keys retrigger at different pitches. On the web use BAKE, or on the panel OCT+ with REC, to print a playing instrument into a free track. Finish with REC. This records that engine alone.
    On A, B or C, press SEQ (STEPS on the web), turn K2 to choose a pitch and tap the white keys to add notes. Tap a matching note again to remove it. Return HOME for the song.
 6. On VOICE press ARP for PHRASES or SEQ for SONG. SELECT moves, K1 chooses a line or rest, K2 sets row count, K3 changes tempo and K4 sets repeats. ALGO names the section. Repeated numbers share a line. Each bar starts a fresh utterance; long lines fade out at the bar line. From SONG, PLAY starts at the selected row; from HOME it starts at the beginning. Tap OCT+ to queue a row. ENV creates a variation. Hold OCT− and press ENV to undo. LFO toggles loop in SONG.
@@ -180,7 +208,7 @@ On the FM-1, wait for **PROJECT SAVED** before powering off. **SAVE WAITING FOR 
 
 ## Playing deeper
 
-- **VOICE:** In the editor, PRESETS selects the voice, ALGORITHM moves the cursor and SELECT browses up to nine local suggestions, three at a time. In the browser tap a word or use Alt+1–9. The VOICE trace follows speech alone. OCT+ with EDIT opens the master signal scope. HOME returns.
+- **VOICE:** In the editor, ALGORITHM selects the voice, PRESETS moves the cursor and SELECT browses up to nine local suggestions, three at a time. In the browser tap a word or use Alt+1–9. The VOICE trace follows speech alone. OCT+ with EDIT opens the master signal scope. HOME returns.
 - **Slices:** turn ALGO on a recorded take. Speech capture marks words and estimated syllables. Choose a cut before entering a step to store that cut with the note. On CLIP hold OCT− for fine boundaries; EDIT while held toggles automatic gain.
 - **Sequencing:** OCT− + SEQ cycles EUCLID, ORBIT and GATE. OCT+ + SEL enables the focused mode. ORBIT uses one note phrase with three independently moving readers. Enter notes with the keys, move with SELECT and clear with SEL. On A/B/C, ENV sets the envelope and ARP opens the arpeggiator. SEL clears the chord. Use SEQ in the browser to access these pages.
 - **MORPH:** from performance, press LFO. PRESETS selects the channel and SELECT chooses the destination. EDIT captures A; OCT− + EDIT captures B. SEL enables the route. OCT− + SEL holds or releases the position.
@@ -223,7 +251,7 @@ With FFmpeg and FFprobe installed, run `uv run tools/film.py` for the feature to
 
 For the uninterrupted screen capture, run `uv run tools/screengrab.py`. It records the native screen and stereo output to a versioned MP4 in `build/`.
 
-The acoustic tables in `src/tract.h` are built in. To verify their derivation separately, `uv run tools/tract.py` checks the pinned model inputs and regenerates the values in memory. See [model attribution](NOTICES.md) and [license](LICENSES/Flite.txt). Add `--voices` to the emulator’s `--load` command to exercise all three new voices over three synth chords.
+The acoustic tables in `src/tract.h` are built in. To verify their derivation separately, `uv run tools/tract.py` checks the pinned model inputs and regenerates the values in memory. See [model attribution](NOTICES.md) and [license](LICENSES/Flite.txt). Add `--voices` to the emulator’s `--load` command to exercise the three conversational voices over synth chords and a separate three-drone performance.
 
 For virtual boot, audio load and interrupted-save checks, replace `<package>` with the generated `.fwsc` path:
 
@@ -235,7 +263,7 @@ uv run tests/trial_recovery.py --candidate <package>
 
 </details>
 
-**Limits:** Eight 64-character phrases, 16 song rows and three two-second mono takes at 11,025 Hz. Speech reads numbers digit by digit. Stretch is experimental on short clips.
+**Limits:** Eight 64-character phrases, 16 song rows, three mono takes. Live recordings use two seconds of 16-bit audio at 11,025 Hz. Voice prints longer than two seconds switch to companded 8-bit audio. Beyond four seconds the stored sample rate decreases to fit the line, so very long prints lose treble. Up to 36 cuts are marked. Speech reads numbers digit by digit. Stretch is experimental on short clips.
 
 ## License
 

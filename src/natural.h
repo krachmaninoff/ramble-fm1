@@ -227,7 +227,7 @@ static void natural_control(Speech *s,const int k[4],const Speaker *speaker){
     if(t->final&&u>.65f)amp*=(1-u)*2.857143f;
     s->level+=.16f*(amp-s->level);
     float voiced=(left->periodic+mix*(right->periodic-left->periodic))*(1.f/255);
-    if(natural_vowel(t->phone)||(t->phone>=PH_R&&t->phone<=PH_NG))voiced=.85f+.15f*voiced;
+    if(natural_vowel(t->phone)||(t->phone>=PH_R&&t->phone<=PH_NG))voiced=.76f+.24f*voiced;
     if(t->phone==PH_HH||t->phone==PH_S||t->phone==PH_SH||t->phone==PH_F||t->phone==PH_TH||
        t->phone==PH_P||t->phone==PH_T||t->phone==PH_K||t->phone==PH_CH)voiced=0;
     if(s->closure){
@@ -279,10 +279,12 @@ static float natural_sample(Speech *s){
     t->opening+=t->open_step;
     float u=t->opening;
     float aperture=u<1?4*u*(1-u):0;
-    t->flow+=.37f*(closure-t->flow);
+    t->flow+=.43f*(closure-t->flow);
     s->breath_noise+=.42f*(noise-s->breath_noise);
     float breath=(noise-s->breath_noise)*(1.16f-t->periodicity+t->air)*(.36f+aperture);
-    float source=t->flow+t->periodicity*(closure-t->flow)+breath;
+    /* A finite closure edge softens the harmonic comb high in the vowel.
+       Frication and stop bursts bypass it, keeping consonants distinct. */
+    float source=t->flow+.54f*t->periodicity*(closure-t->flow)+breath;
     float f=voiced*source+(1-voiced)*1.73f*noise;
     t->envelope+=.055f*(s->level-t->envelope);
     for(int j=TRACT_ORDER-1;j>=0;j--){
@@ -308,7 +310,11 @@ static void natural_render(Speech *s,const int k[4],float *out,unsigned frames){
         s->fade+=s->stopping?-.005f:.005f;
         if(s->fade>1)s->fade=1;
         if(s->fade<=0){s->playing=0;continue;}
-        out[i]=s->fade*x/(1+(x<0?-x:x));
+        /* Linear through quiet speech. A continuous soft knee catches
+           peaks without wave-shaping every sample around zero. */
+        float v=.83f*x,peak=v<0?-v:v;
+        if(peak>.21f){float over=peak-.21f;v=(v<0?-1.f:1.f)*(.21f+over/(1+over*2.7f));}
+        out[i]=s->fade*v;
         if(++s->elapsed>=s->duration){
             s->elapsed=0;s->cursor+=t->advance;
             if(s->cursor>=s->program->count)s->playing=0;

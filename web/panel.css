@@ -67,6 +67,11 @@ body{background:radial-gradient(ellipse at 38% 30%,#061322 0%,#02070c 40%,#000 8
 #keybed button:enabled:hover{border-color:var(--hot)}
 #keybed button.stepNow:before{content:'';position:absolute;top:12%;width:7px;height:7px;border-radius:50%;background:currentColor}
 #keybed button:disabled{opacity:.3}
+.fm :is(#switches,#octaves) button:disabled{opacity:1;color:#8397a7;border-color:#374956}
+.fm :is(#switches,#octaves) button:enabled:before{background:var(--hot);box-shadow:0 0 5px #52efff88}
+.fm :is(#switches,#octaves) button:disabled:before{background:#406174}
+.fm .encoder[aria-disabled=false] i:before,.fm .dial:not([hidden]) i:before{background:var(--hot);opacity:.7}
+#keybed button:enabled{border-color:#52becd}
 #fast{margin-top:18px;display:grid;gap:12px}
 #rigTip{margin:12px 0 0;text-align:center;color:var(--caption);font:500 11px/1.5 var(--mono)}
 #fast #tracks .row{gap:4px}#fast #tracks button{min-height:36px;font-size:12px;padding:4px}

@@ -44,7 +44,7 @@ CHAPTERS=[
  ]),
  ('Preview a line',[
     Shot('tour',960,1080,'One tap.\nJust the voice.','On Voice, tap SEL to hear the selected line\nonce. The drums stay silent.','SEL    /    SPEAK'),
-    Shot('tour',1080,1200,'Try Mara.','In Edit, turn PRESETS to Mara. Press PLAY\nto hear the draft without leaving the editor.','PRESETS    /    PLAY TO PREVIEW'),
+    Shot('tour',1080,1200,'Try Mara.','In Edit, turn ALGO to Mara. Press PLAY\nto hear the draft without leaving the editor.','ALGO    /    PLAY TO PREVIEW'),
     Shot('tour',1200,1320,'Keep the beat.','Back on Voice, PLAY starts the song. Tap SEL\nto try line 02 over the running drums.','PLAY    /    SONG      SEL    /    SPEAK'),
  ]),
  ('Solo and mute',[
@@ -54,7 +54,7 @@ CHAPTERS=[
  ]),
  ('Write a voice',[
     Shot('relay',285,360,'A word from\nthree letters.','Type HEL. Pick HELLO, then open the grid\nto finish the line.','SELECT    /    SEL TO ACCEPT'),
-    Shot('relay',360,446,'Change the\nspeaker.','Keep the words. Turn PRESETS from Deadpan\nto Warm and press PLAY to preview.','PRESETS    /    PLAY'),
+    Shot('relay',360,446,'Change the\nspeaker.','Keep the words. Turn ALGO from Deadpan\nto Warm and press PLAY to preview.','ALGO    /    PLAY'),
     Shot('solo',0,72,'Deadpan.','One sentence, four voices.','01   /   DEADPAN'),
     Shot('solo',72,144,'Warm.','Listen to the vowels in “catch the light.”','02   /   WARM'),
     Shot('solo',144,216,'Clear.','Same words, same pitch setting.','03   /   CLEAR'),

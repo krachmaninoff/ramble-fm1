@@ -6,6 +6,8 @@ void *memcpy(void *p,const void *q,size_t n){uint8_t *d=p;const uint8_t *s=q;whi
 __attribute__((export_name("validate")))
 int validate(int size){return read_project(storage(),size,0);}
 
+__attribute__((export_name("fresh"))) void fresh(void){empty_project();}
+
 /* A borrowed, NUL-terminated candidate, never the draft or its cursor.
    Keep the layout of Suggestions private to the native editor. */
 __attribute__((export_name("suggestion")))
@@ -38,7 +40,9 @@ static int dial(int k){
     if(ui.track==1){Beat b=library.drum[lane_edit_ref()];return !k?project.bpm:k==1?b.style:k==2?b.part:b.kit;}
     int part=ui.track-2;
     Patch *p=&project.patch[part];
+    if(atmosphere(part)&&!ui.steps)return k==0?p->grain[0]:k==1?p->pitch-24:k==2?p->grain[3]:s->plate;
     if(ui.steps){
+        if(k>=2&&p->mode<SUB)return k==2?p->mode:s->plate;
         if(k>=2&&p->mode==SUB){Sound t=library.synth[part][lane_edit_ref()];return k==2?t.phrase&63:tone_id(t);}
         return k?ui.note:project.bpm;
     }
@@ -184,6 +188,13 @@ int state(int id){
     case 125:return ui.agree;
     case 126:return preview_line();
     case 127:return voice_page()&&audio.record<0;
+    case 128:return ui.map;
+    case 129:return can_chop();
+    case 130:return has_beat();
+    case 131:return audio.audition;
+    case 132:return ui.welcome;
+    case 133:return empty_drums();
+    case 134:return sample_page()?1+atmosphere(part):0;
     default:
         if(id>=80&&id<80+LANES)return lane_ref(ui.bar,id-80);
         if(id>=85&&id<85+PAT_STEPS&&ui.steps)return lane_step(ui.track,lane_edit_ref(),0,id-85);

@@ -34,7 +34,7 @@ function accept({token,index}){
 function show(){
   const p=core.draw(performance.now()-start)
   const frame=new Uint16Array(core.memory.buffer,p,240*240).slice()
-  const state=Array.from({length:128},(_,i)=>core.state(i))
+  const state=Array.from({length:135},(_,i)=>core.state(i))
   const previous=offered
   offered=suggestions(state)
   postMessage({frame,state,offer:offered&&offered===previous?undefined:offered},[frame.buffer])
@@ -82,7 +82,7 @@ function fill({data:buf}){
 onmessage=({data:m})=>{
   if(m.bytes){
     core=new WebAssembly.Instance(new WebAssembly.Module(m.bytes)).exports
-    core.init()
+    core.fresh()
     const {index,data}=local(m.saves)
     if(data)restore(data)
     postMessage({opened:index})

@@ -416,6 +416,8 @@ static void articulate(Speech *s, unsigned c, unsigned next) {
         if (nucleus(ch) && !(pair && j==s->cursor+1)) break;
     }
     int warm=s->profile==WARM, clear=s->profile==CLEAR;
+    unsigned x=ev[s->cursor].index;
+    unsigned intent=(s->program->delivery[x>>2]>>(2*(x&3)))&3;
     s->curvature=0;
     if (!phones[c].voiced && !phones[c].hiss) {
         if (c==' ') {
@@ -429,6 +431,7 @@ static void articulate(Speech *s, unsigned c, unsigned next) {
             if (c==',' && s->cursor+1==s->program->count && (prev=='.'||prev=='?'||prev=='!'))
                 s->duration/=4;
             else if (c==',') s->duration=(unsigned)(s->duration*(clear ? .84f : warm ? 1.f : 1.12f));
+            else if(c=='!'||c=='?')s->duration=s->duration*(c=='!'?78:89)/100;
         }
         s->accent=0;
         s->slope=0;
@@ -450,11 +453,17 @@ static void articulate(Speech *s, unsigned c, unsigned next) {
             ++s->syllable;
             s->accent=s->weak ? (c=='@' ? .68f : .80f) : 1.f+lift;
             s->pitch_target=strength*(lift+.016f);
+            /* A last weak syllable (REA-dy!) is too late to make the
+               accent audible. Carry the clause into the stressed vowel. */
+            if(intent==EMPHASIZE&&!s->weak){
+                s->pitch_target+=.084f;s->accent*=1.17f;
+            }else if(intent==ASK&&!boundary)s->pitch_target+=.018f;
             if (boundary=='!') { s->pitch_target+=.115f; s->accent+=.13f; }
         }
         float length=tail ? .55f : pair ? .82f : s->weak ? .69f : .93f;
         if (boundary) length*=clear ? 1.10f : warm ? 1.19f : 1.24f;
         else if (clear) length*=.93f;
+        if(boundary==',')length*=.92f;
         /* Time the extra voices at phoneme boundaries. Keep stop releases
            intact, shortening or stretching only the voiced centre. */
         if(s->profile==GRAVEL)length*=1.08f;
@@ -536,6 +545,25 @@ static float colour_source(Speech *s,unsigned style,float source){
     return .82f*source+.72f*(p*p-.24f);
 }
 #include "natural.h"
+
+/* Foreground timing pass. Run exactly the same phone-boundary rules as
+   playback without synthesising or filtering a single sample. */
+unsigned speech_frames(const Phrase *p,unsigned style,int rate){
+    Speech s={.profile=style,.program=p};unsigned total=0;
+    while(s.cursor<p->count){
+        if(style>=ROWAN&&style<SPEECH_PROFILES){
+            natural_begin(&s,rate,&speakers[style-ROWAN]);s.cursor+=s.tract.advance;
+        }else{
+            unsigned c=p->events[s.cursor].phone;
+            unsigned unit=70-(((unsigned)rate*205u)>>9);
+            s.duration=phones[c].ms*unit;s.closure=phones[c].closure*unit;
+            if(style)articulate(&s,c,s.cursor+1<p->count?p->events[s.cursor+1].phone:' ');
+            ++s.cursor;
+        }
+        total+=s.duration;
+    }
+    return total;
+}
 
 void speech_render(Speech *s, const int controls[4], float *mono, unsigned frames) {
     unsigned style=s->profile;

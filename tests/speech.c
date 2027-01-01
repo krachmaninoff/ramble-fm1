@@ -146,8 +146,10 @@ static unsigned cadence(unsigned style) {
         energy+=x*x;++n;
     }
     printf("profile %u: %u frames, RMS %.4f, PCM %08x\n",style,n,sqrt(energy/n),hash);
-    static const unsigned legacy[]={0xa95f08f2,0x29bad3ff,0x94311d4b,0xfb78a9bf,0xfd5fdcf3,0x63bbc2c5,0xe6596d18,0xcfeac526};
-    assert(style<ROWAN&&hash==legacy[style]);
+    /* Deadpan is byte-stable. The seven expressive profiles now anticipate
+       the question and stress the clause before its exclamation. */
+    static const unsigned cadence_pcm[]={0xa95f08f2,0x979186c8,0x40788c21,0xae0afc4e,0xcb572053,0x6d2e6a70,0x44f0998d,0xded4aa23};
+    assert(style<ROWAN&&hash==cadence_pcm[style]);
     /* 'you' is a pickup into 'hear'. DEADPAN stays on the grid. */
     if (style) assert(strong>weak*1.07f);
     else assert(strong==weak && n==120960);

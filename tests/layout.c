@@ -11,7 +11,8 @@
 static struct {int x,y,w;} keys[20];
 static int count,views,total;
 void check_key(int x,int y,int w,const char *k,const char *what){
-    if(y==221)assert(w>=6*(int)(strlen(k)+strlen(what))+(!strcmp(k,"SELECT")?6:13));
+    if(w<6*(int)(strlen(k)+strlen(what))+13)fprintf(stderr,"Narrow: %s %s w=%d\n",k,what,w);
+    assert(w>=6*(int)(strlen(k)+strlen(what))+13);
     if(x<8||x+w>232||y<2||y+14>238)fprintf(stderr,"Outside inset: %s %s [%d,%d] y%d\n",k,what,x,x+w,y);
     assert(x>=8&&x+w<=232&&y>=2&&y+14<=238&&count<20);
     for(int j=0;j<count;j++){
@@ -33,28 +34,29 @@ static void rail(void){
         for(int x=0;x<240;x++){
             int inside=x>=8&&x<232;
             assert(!!p[169*240+x]==inside&&!p[213*240+x]);
-            int button=inside&&(x-8)%78<68;
+            int button=inside&&(x-8)%76<72;
             for(int y=214;y<240;y++){
                 /* Ignore the horizontal blue fringe of a lit pixel. */
                 if(y<219||y>=235||!button)assert((p[y*240+x]&0x7e0)<=3*32);
-                else if(y==219||y==234||(x-8)%78==67){
+                else if(y==219||y==234||(x-8)%76==71){
                     /* Compare on the same scanline so CRT shading cancels. */
-                    uint16_t fill=p[y*240+x-(x-8)%78];
+                    uint16_t fill=p[y*240+x-(x-8)%76];
                     assert(fill&&p[y*240+x]==fill);
                 }
             }
         }
         for(int j=0;j<4;j++){
-            int x=8+j*56,first=213,last=169;
-            for(int y=170;y<213;y++)for(int k=x;k<x+56;k++)if(p[y*240+k]){
+            int x=8+j*57,first=213,last=169;
+            for(int y=170;y<213;y++)for(int k=x;k<x+53;k++)if(p[y*240+k]){
                 if(y<first)first=y;if(y>last)last=y;
             }
             assert(first<last&&abs((first-170)-(212-last))<=1);
+            for(int y=first;y<=last;y++)assert(p[y*240+x]&&p[y*240+x+52]);
         }
     }
 }
-/* A preview must not take over the preset legend or shift the physical
-   knobs. Check the fully composited screen, including the last text row. */
+/* A preview must leave the entire input surface in place, even at 64
+   characters. The sounding word and the transport can change. */
 static void draft(void){
     static uint16_t before[240*240];
     init();ui.reduce=1;count=0;
@@ -65,7 +67,7 @@ static void draft(void){
     while(project.bank[0].n)action(ERASE,1);
     for(int grid=0;grid<2;grid++){
         count=0;p=draw(8300+grid*33);int ink=0;
-        for(int y=grid?29:53;y<(grid?44:68);y++)for(int x=18;x<110;x++)ink+=!!p[y*240+x];
+        for(int y=grid?29:27;y<(grid?44:42);y++)for(int x=18;x<110;x++)ink+=!!p[y*240+x];
         assert(ink>60&&!project.bank[0].n&&!ui.caret[0]);
         action(GRID,1);
     }
@@ -74,10 +76,9 @@ static void draft(void){
     action(PLAY,1);for(int i=0;i<32;i++)render(256);
     count=0;p=draw(8600);
     assert(preview_line()==1&&!audio.run&&ui.caret[0]==TEXT_LIMIT);
-    assert(!memcmp(before+27*240,p+27*240,24*240*sizeof *p));
-    assert(!memcmp(before+89*240,p+89*240,17*240*sizeof *p));
-    assert(memcmp(before+107*240,p+107*240,14*240*sizeof *p));
-    assert(!memcmp(before+124*240,p+124*240,89*240*sizeof *p));
+    assert(!memcmp(before,p,23*240*sizeof *p));
+    assert(!memcmp(before+64*240,p+64*240,149*240*sizeof *p));
+    assert(memcmp(before+219*240,p+219*240,16*240*sizeof *p));
 }
 static void view(void){
     for(int detail=0;detail<=1;detail++)for(int power=0;power<=5;power++){
@@ -91,6 +92,8 @@ static void snapshot(FILE *f){
 }
 int main(void){
     rail();draft();
+    init();action(NEW_LINE,1);action(TYPE,'A');view();action(LINE_BEAT,1);action(NEW_LINE,1);action(TYPE,'B');action(LINE_BEAT,1);view();
+    action(PANIC,1);action(REC,1);for(int j=0;j<350;j++)render(256);action(CHOP,1);assert(ui.steps);view();
     init();view();action(ACCEPT,1);render(256);view();action(EDIT,1);view();action(GRID,1);view();action(HOME,1);render(256);
     action(SONG,1);view();action(QUEUE,1);view();action(PHRASES,1);view();
     action(HOME,1);action(TRACK,1);view();action(TRACK,1);

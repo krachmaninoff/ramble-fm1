@@ -29,7 +29,7 @@ with zipfile.ZipFile(io.BytesIO(data)) as z:
 
 def bench(chip):
     stats=out/(chip+'.json');pcm=out/(chip+'.raw')
-    keys='1700:PLAY,1800:PLAY^,1900:REC,2000:REC^,2700:REC,2800:REC^,2950:EDIT,3050:EDIT^,3250:SEL,3350:SEL^'
+    keys='1450:SEL,1550:SEL^,1700:PLAY,1800:PLAY^,1900:REC,2000:REC^,2700:REC,2800:REC^,2950:EDIT,3050:EDIT^,3250:SEL,3350:SEL^'
     env=dict(os.environ,FM1_STRICT='1',FM1_BENCH_KEYS=keys,FM1_BENCH_JSON=str(stats),FM1_BENCH_WAV=str(pcm))
     subprocess.run([exe,'--fwsc',image,'--flash-chip',chip,'--bench','4000'],env=env,cwd=out,check=True,timeout=140)
     r=json.loads(stats.read_bytes());a=pcm.read_bytes()
@@ -88,7 +88,8 @@ def boot(chip,flash,reopen):
                 call('turnEncoder',encoder=6,clicks=2);wait(410);changed=shot('restored-clip');press(3);wait(60)
                 assert call('getAudioMetrics')['peak']>0,'no saved take'
             elif not reopen:
-                initial=shot('home');press(10);bank=shot('phrases');press(11);song=shot('song');press(8)
+                empty=shot('blank');press(3);initial=shot('home');assert empty!=initial
+                press(10);bank=shot('phrases');press(11);song=shot('song');press(8)
                 assert initial!=bank and bank!=song
                 press(6);press(5);shot('picker');press(5);press(14);press(6);wait(140);changed=shot('edited')
                 assert initial!=changed;press(9);wait(300);shot('save')
@@ -117,7 +118,7 @@ if '--load' in sys.argv:
         flash=Path(d)/'simulation.bin'
         subprocess.run([exe,'--fwsc',image,'--bench','300','--flash',flash],cwd=out,check=True,timeout=60)
         baseline=flash.read_bytes();assert len(baseline)==1048576
-        modes=('mixed','clouds','long','chords')+ (('rowan','mara','ellis') if '--voices' in sys.argv else ())
+        modes=('mixed','clouds','long','chords')+ (('rowan','mara','ellis','drones') if '--voices' in sys.argv else ())
         for mode in modes:
             bank=Path('build',mode+'.nor').read_bytes();assert len(bank)==33*4096
             flash.write_bytes(baseline[:0x97000]+bank+baseline[0xb8000:])
@@ -127,6 +128,7 @@ if '--load' in sys.argv:
             r=json.loads(stats.read_bytes());a=array('h',pcm.read_bytes())[2*90000:]
             nonmono=sum(l!=r for l,r in zip(a[::2],a[1::2]));print(mode,r['starvedHalves'],nonmono,flush=True)
             assert nonmono>20000,'stereo fixture did not sound'
+            if mode=='drones':assert bank[256:260]==b'RMB\x0f'
             if mode in ('rowan','mara','ellis'):
                 assert bank[256:260]==b'RMB\x0e'
                 assert pcm.read_bytes()!=(out/'chords.raw').read_bytes(), 'voice did not change the mix'

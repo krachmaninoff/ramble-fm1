@@ -91,20 +91,20 @@ def song():
               'reply, give the drums a bar to themselves,\n'
               'then bring the reply back to close the loop.',
               'From Deadpan turn ALGO left for Ellis, Mara or Rowan. Press SEL to listen.')
-    p.still(0,capture('tour',1004),'01    SEL   /   PREVIEW')
+    p.still(0,capture('first',0),'01    BLANK OR EXAMPLE')
     p.still(1,frame(110),'02    CHARACTERS')
     p.still(2,frame(176),'03    PHRASES')
     p.still(3,frame(1020),'04    SONG')
-    p.block(0, '01   Hear the two lines',
-            'Press SEL on VOICE to hear just one line.\n'
-            'PLAY starts or stops the two-line song.\n'
+    p.block(0, '01   Start with speech',
+            'Start blank with EDIT or load the example\n'
+            'with SEL. Then SEL speaks and PLAY starts.\n'
             'Turn SELECT to focus 02. Turn ALGO to try\n'
             'another voice. K1–K4 adjust speed, pitch,\n'
             'tone and air for that line. In the text editor,\n'
             'PLAY previews the current line once.')
     p.block(1, '02   Edit the reply',
             'Press EDIT. Type at the cursor. The last key\n'
-            'adds a space. ALGO moves the cursor. Hold\n'
+            'adds a space. PRESETS moves the cursor. Hold\n'
             'OCT− to erase. SELECT browses up to nine\n'
             'suggestions. SEL accepts the cyan word.\n'
             'LFO opens the grid. Pick “!” with K1 and K2.\n'
@@ -139,23 +139,23 @@ def sampling():
               'Type HELLO on an empty line. Record it on A,\n'
               'freeze the vowel and stretch the same take.\n'
               'The typed line stays editable.',
-              'Take limit    /    2 seconds per track    /    11,025 Hz mono    /    16-bit')
-    for i,(n,title) in enumerate([(559,'01    RECORD'),(621,'02    CLIP'),(734,'03    GRAIN'),(860,'04    STRETCH')]):
-        p.still(i,capture('relay',n),title)
-    p.block(0, '01   Record clean speech',
-            'On VOICE press PLAY. Press REC just before\n'
-            'the word. Check the destination above the\n'
-            'waveform. REC finishes early. HOME cancels.\n'
-            'To target A directly, focus A before REC.\n'
-            'At REPLACE TRACK check the name. Press\n'
-            'REC to replace or HOME to keep the old take.')
+              'Live takes: 2 seconds. Longer line prints use compact audio and need V15.')
+    for i,(src,n,title) in enumerate([('first',4,'01    PRINT LINE'),('first',6,'02    CHOP'),('relay',734,'03    GRAIN'),('relay',860,'04    STRETCH')]):
+        p.still(i,capture(src,n),title)
+    p.block(0, '01   Make a beat',
+            'Type a few words. PLAY speaks them. SEQ\n'
+            'loops them over drums. Press REC once to\n'
+            'print the whole draft. HOME cancels. On a\n'
+            'fresh CLIP press SEQ for a chopped beat or\n'
+            'tap OCT+ for a drone. SELECT changes the\n'
+            'texture. Tap OCT+ again for dry playback.')
     p.block(1, '02   Cut and play',
-            'After TAKE READY, press SEL to hear the clip.\n'
-            'Turn ALGO to pick a word or syllable. Play it\n'
-            'at different pitches with the keys. K1 and K2\n'
-            'trim the start and end. K3 selects once, loop,\n'
-            'reverse or bounce. K4 sets gain. Hold OCT−\n'
-            'for fine trim, fade and autoplay.')
+            'In STEPS choose a cut with ALGO. Tap a white\n'
+            'key to place it. Hold OCT− and tap to erase.\n'
+            'K2 pitches new hits. K3 changes the engine.\n'
+            'K4 adds space. EDIT starts another line.\n'
+            'Repeat REC then SEQ to layer it. SEQ goes\n'
+            'back to the track for trimming and playback.')
     p.block(2, '03   Freeze and rebake',
             'Turn SELECT to GRAIN and press SEL to hear\n'
             'the same take. Move K1 to the vowel. SEL now\n'
@@ -284,7 +284,7 @@ def wireless():
 
 def workflow():
     p=Sheet(6,'Sources','Find a sound while the song runs. Record it\nwithout changing the original. Make edits\nin a working copy before saving.',
-            'Rowan, Mara and Ellis use V14 saves. Back up before switching versions.')
+            'Long prints and Drone use V15. Back up before switching versions.')
     with (BUILD/'workflow.rgb').open('rb') as raw:
         for i,name in enumerate(('01   BROWSE','02   MONITOR','03   WORKING COPY','04   JOIN')):
             p.still(i,Image.frombytes('RGB',(240,240),raw.read(115200),'raw','BGR;16'),name)
@@ -307,13 +307,14 @@ def workflow():
 
 
 def controls():
-    p=Sheet(1,'Controls','HEAR ONE LINE   /   Tap SEL on VOICE. While\ntyping or in the grid, tap PLAY. Tap again to\nstop the preview. An existing beat continues.',
-            'Hold OCT− for the second row of controls. Both octave buttons together: panic.',total=3)
+    p=Sheet(1,'Controls','START BLANK   /   EDIT to write. PLAY speaks.\nREC prints the line. On the new clip, press\nSEQ for a beat or tap OCT+ for a drone.',
+            'Hold OCT+ for the map. Hold OCT− for detail. Both octaves together: panic.',total=3)
     columns=[LEFT,665,1085,1505,1925,RIGHT]
     groups=[
         ('SOUND',[
             ('VOICE','Rate','Pitch','Formant','Air'),('Characters','Character','Row','—','—'),
-            ('DRUMS','Tempo','Style','Part','Kit'),('STEPS','Tempo','Note','Synth part','Synth voice'),
+            ('DRUMS','Tempo','Style','Part','Kit'),('Synth steps','Tempo','Note','Synth part','Synth voice'),
+            ('Clip steps','Tempo','Note','Warp','Space'),('DRONE','Position','Pitch','Width','Space'),
             ('SYNTH / CHIME','Tone','Decay / rise¹','Glide','Gain¹'),('Synth  ·  OCT−','Voice','Hit / pad / loop','Chord','Cycle'),
             ('CLIP','Trim in','Trim out','Loop mode','Gain'),('Clip  ·  OCT−','Fine in','Fine out','Fade','Autoplay'),
             ('GRAIN','Position','Size','Density','Spread'),('Grain  ·  OCT−','Scan','Wet mix','Gap','Quality'),
@@ -338,20 +339,20 @@ def controls():
             p.draw.text((x+15,y+42),label,font=face(43),anchor='ls',fill=MARK)
         y+=56
         for j,row in enumerate(rows):
-            if not j%2:p.draw.rectangle((LEFT,y,RIGHT,y+50),'#e4f0f7')
+            if not j%2:p.draw.rectangle((LEFT,y,RIGHT,y+47),'#e4f0f7')
             for col,value in enumerate(row):
-                p.text(columns[col]+15,y+40,value,41,columns[col+1]-columns[col]-25)
-            y+=51
+                p.text(columns[col]+15,y+38,value,41,columns[col+1]-columns[col]-25)
+            y+=48
         y+=10
-    p.text(LEFT,y+35,'¹ Tape: K2 wear. Ondes: K2 vibrato, K4 expression.  •  STEPS K3/K4 apply to synth tracks only.',40,2160)
+    p.text(LEFT,y+35,'¹ Tape: K2 wear. Ondes: K2 vibrato, K4 expression.  •  Warp: Clip / Grain / Stretch. Space: plate send.',40,2160)
     y+=72
     buttons=[
-        [('MASTER','Output volume'),('PRESETS','Track / voice while typing'),('ALGORITHM','Voice, caret, slice or section'),
+        [('MASTER','Output volume'),('PRESETS','Track / cursor while typing'),('ALGORITHM','Voice, slice or section'),
          ('SELECT','Browse, choose lane or engine'),('SEL','Speak on Voice; confirm or mute'),('PLAY','Song; preview when editing text'),
-         ('REC','Capture / finish; resample in Mix'),('HOME','Return or cancel capture'),('SAVE','Write project; OCT+ opens tools')],
+         ('REC','Print line / finish / resample Mix'),('HOME','Back / cancel / new on Voice'),('SAVE','Write project; OCT+ opens tools')],
         [('EDIT','Type, switch engine or route Mix'),('GLO','Mix; OCT− opens Session'),('FX','Filter, delay, plate; pause in Song'),
-         ('SEQ','Song, drum fill or A–C steps'),('ARP','Phrases on Voice; arp on A–C'),('ENV','Envelope; copy in Song / Phrases'),
-         ('LFO','Morph, character grid or song loop'),('OCT− / OCT+','Detail / erase; next line / queue'),('KEYS','Type, play notes or toggle steps')]]
+         ('SEQ','Beat / chop / song / fill / steps'),('ARP','Phrases / add bar / arpeggio'),('ENV','New line / copy / envelope'),
+         ('LFO','Morph, character grid or song loop'),('OCT− / OCT+','Detail or erase / drone or queue'),('KEYS','Type, play notes or toggle steps')]]
     for x,group in zip((LEFT,COLUMN),buttons):
         p.draw.rectangle((x,y,x+1039,y+8),MARK)
         for j,(label,body) in enumerate(group):
@@ -364,18 +365,18 @@ def controls():
 
 
 def cheat():
-    p=Sheet(2,'Quick keys','From Deadpan, turn ALGORITHM left once\nfor Ellis, twice for Mara or three times for\nRowan. Press SEL to hear the entire line.',
-            'Ellis, Mara and Rowan in phrases or takes require RAMBLE 1.2 or newer.',total=3)
-    for i,(src,n,title) in enumerate([('tour',1122,'DRAFT PREVIEW'),('band',44,'DRUMS'),('relay',734,'GRAIN'),('showcase',1265,'MORPH')]):
+    p=Sheet(2,'First beat','WAKE THE CITY   /   Follow the video from\nan empty project. SEL on the start screen\nloads the example instead.',
+            'Long prints and drones need RAMBLE 1.3 or later. Back up before switching.',total=3)
+    for i,(src,n,title) in enumerate([('first',1,'01    FINISH A WORD'),('first',5,'02    PRINT TO A'),('first',6,'03    CHOP THE LINE'),('first',9,'04    DRONE ON B')]):
         p.still(i,capture(src,n),title)
     p.block(0,'Write and speak',
-            'EDIT opens the draft. ALGO moves the cursor.\nOCT− erases. PRESETS changes voice. PLAY\npreviews the draft. SELECT browses words;\nSEL accepts. LFO opens the character grid.\nK1 picks a character, K2 a row. SEL inserts.\nLFO returns to text. EDIT finishes the line.')
-    p.block(1,'Make the beat',
-            'On DRUMS use K1 tempo, K2 style, K3 part,\nK4 kit. SELECT picks the lane. White keys\ntoggle steps. Tap SEQ during play for a fill.\nOn a synth, SEQ opens STEPS. K2 sets pitch,\nK3 writes a part, K4 picks the voice. Undo\na pattern edit with OCT− and ENV.')
-    p.block(2,'Capture and bend',
-            'REC catches speech on VOICE, percussion\non DRUMS. REC ends early; HOME cancels.\nSELECT changes engine. CLIP: K1/K2 trim.\nGRAIN: SEL freezes the read position.\nSTRETCH: K1 slows time. K3/K4 tune.\nOCT+ with REC bakes a sounding part.')
-    p.block(3,'Make it move',
-            'After STRETCH, turn ALGO for synth voices.\nHold OCT−: K2 sets HIT, PAD or LOOP; K3\nadds a chord. OCT− with SEL freezes audio.\nPress LFO for MORPH. SELECT a destination.\nK1/K2 set endpoints. K3 sets time, K4 curve.\nSEL enables. OCT− with SEL holds position.')
+            'EDIT opens the line. Type W A K. Turn SELECT\nto WAKE and press SEL. Accept THE, then type\nC I and accept CITY. OCT− removes the space.\nLFO opens the grid. Pick ? with K1 and K2.\nSEL inserts. LFO returns. Turn ALGO left twice\nfor Mara. PLAY speaks. SEQ adds a pulse.')
+    p.block(1,'Print the answer',
+            'Change ? to ! and press REC. The line plays\nfrom the start and lands on the first free\ntrack. HOME cancels. A second REC finishes\nearly or confirms a replacement if prompted.\nOn CLIP turn ALGO to hear individual cuts\nwith SEL. Your original text is still editable.')
+    p.block(2,'Chop and pitch',
+            'On the fresh clip press SEQ. Six hits appear.\nALGO picks a cut. K2 sets pitch. Tap a white\nkey to place it. Hold OCT− and tap to erase.\nK3 changes the sound to Grain or Stretch.\nK4 adds space. PRESETS selects DRUMS.\nSELECT a lane. White keys toggle steps.')
+    p.block(3,'Build a second layer',
+            'HOME returns to Voice. ENV starts a new line.\nType INTO THE NIGHT. Press REC, then tap\nOCT+ on the new clip. SELECT moves through\nAura, Hollow and Static. ALGO changes slice.\nSEL stops or starts the drone. Tap OCT+ again\nto return to dry. OCT+ with REC bakes it.')
     p.table('On stage',[
         ('SONG','K1 part, K2 rows, K3 tempo, K4 repeats. ENV copies. OCT+ queues a row.'),
         ('OCT− + SEQ','Cycle EUCLID, ORBIT and GATE outside SONG. OCT+ with SEL enables.'),
@@ -387,13 +388,13 @@ def cheat():
 
 
 def screen_map():
-    p=Sheet(3,'Screen map','Ellis, Mara and Rowan: a comma continues,\na period settles, ! adds emphasis and ? lifts\nyes/no questions. The last pair shows a simulation.',
+    p=Sheet(3,'Screen map','From stopped Voice, HOME opens New Song.\nReview with SEL. Turn SELECT to Apply and\npress SEL. SAVE writes the project separately.',
             'OCT+ with ARP: local sources. OCT+ with SAVE: working project. HOME cancels.',total=3)
     shots=[('tour',1004,'PREVIEW','SEL speaks one line.'),('relay',312,'SUGGESTIONS','SEL accepts a word.'),
            ('demo',176,'PHRASES','PLAY loops this line.'),('demo',1020,'SONG','OCT+ queues a row.'),
-           ('relay',559,'RECORD','REC ends the take.'),('relay',621,'CLIP','ALGO picks a slice.'),
+           ('first',4,'PRINT LINE','REC ends early.'),('first',5,'CLIP','ALGO picks a slice.'),
            ('relay',734,'GRAIN','SEL freezes the scan.'),('relay',860,'STRETCH','K3 tunes the pad.'),
-           ('tour',362,'SOURCES','EDIT stars the sound.'),('band',155,'STEPS','White keys write notes.'),
+           ('first',9,'DRONE','SELECT sets texture.'),('first',7,'DRUMS','SEQ cues a fill.'),
            ('showcase',443,'ORBIT','K4 enables a head.'),('band',429,'REBAKE','Print selected strips.'),
            ('relay',485,'SCOPE','OCT+ with EDIT.'),('tour',696,'PROJECT','CANCEL is the default.'),
            ('handoff',128,'HOST','REC previews sharing.'),('handoff',128,'GUEST','LFO queues an answer.')]
