@@ -10,10 +10,10 @@ import package,typeface
 from panel_movie import Diagram,SIZE,CUES
 
 BUILD=Path('build')
-FRAMES=206*30
-EVENT=struct.Struct('<13i')
-SHOTS=[18,83,261,405,601,1101,1225,1575,1718,1940,2013,2120,2337,2466,2592,2772,
-       2873,3040,3234,3320,3501,3750,3986,4065,4160,4536,4784,5044,5182,5405,5651,5930]
+FRAMES=164*30
+EVENT=struct.Struct('<22i')
+SHOTS=[18,103,170,262,340,440,523,735,927,1025,1179,1306,1495,1606,1720,1820,
+       1950,2040,2161,2248,2348,2485,2620,2821,3062,3161,3386,3525,3826,4142,4306,4602]
 
 def capture(folder):
     exe=folder/('screengrab.exe' if os.name=='nt' else 'screengrab')

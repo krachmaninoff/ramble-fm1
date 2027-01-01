@@ -10,18 +10,19 @@ Type a sentence. Let a second voice answer it over a beat. Record one word, free
 
 ## New in 1.3 · From a sentence to a beat
 
-[**Watch RAMBLE 1.3.0 · Ambient house from two phrases**](docs/RAMBLE-1.3.0.mp4) · Follow the illuminated controls on the FM-1 diagram. Each instruction describes the next gesture. The screen and stereo mix come from RAMBLE. [Page 2 of the cheat sheet](docs/RAMBLE-Cheat-Sheet.pdf#page=2) has the patch settings and step numbers.
+[**Watch RAMBLE 1.3.0 · A beat made of words**](docs/RAMBLE-1.3.0.mp4) · The FM-1 diagram pairs each hardware label with its current function. Follow the lights and the instruction below the panel. The screen and stereo mix come from RAMBLE. [Page 2 of the cheat sheet](docs/RAMBLE-Cheat-Sheet.pdf#page=2) has the settings and step numbers.
 
 | Time | What to watch for |
 |:---|:---|
-| 0:00 | Compare Deadpan and Mara on **HELLO?**. Slow the line, print it to A and isolate the second syllable. |
-| 0:15 | Tap OCT+ to sustain the vowel. Change pitch and width, then play the vocal pad from the keys. |
-| 0:28 | Choose Halo on C and set a looping minor chord beneath the voice. |
-| 0:48 | Type **CAN YOUR HEAR ME?** using the keys, suggestions and character grid. Choose Rowan for the lower register. |
-| 1:17 | Print to B. Trim **ME** to the vowel and play it an octave down. Set its envelope and write an offbeat bass pattern. |
-| 1:56 | Start the pad and bass at 120 BPM. Add the first kick at 2:04, then a backbeat, hats and a house variation. |
-| 2:18 | Balance the bass in Mix. Switch C from Halo to Rhodes and play short chords. |
-| 2:48 | Solo A, speak both lines again, then mute the pad. Clear solos at **3:00** to bring the beat back. |
+| 0:00 | Compare Deadpan and Mara on **HELLO?**. Hear what Rate, Pitch, Formant and Air each do. |
+| 0:17 | Print the phrase to A. Isolate the last syllable and tap OCT+ to hold it as a pad. |
+| 0:27 | Write **CAN YOU HEAR ME** using suggestions. Release the pad on A, shape Rowan’s voice and print the question to B. |
+| 0:56 | Tap SEQ. Move **HEAR** to the downbeat, repeat it higher and answer with **ME**. |
+| 1:06 | GLO opens Mix. Add delay and plate to B. Select empty C, press REC on the downbeat and capture one bar at 120 BPM. |
+| 1:17 | Stop the originals and audition C. Stretch the two-second bar to 16 seconds while programming offbeat bass from A. |
+| 1:42 | Add the kick and House pattern. Mute B and play pieces of the resampled groove from C. |
+| 2:04 | Solo the stretched bar and bring the two original voices back into the break. |
+| 2:18 | Clear solos. Play **ME**, **YOU** and **HEAR** against the new pattern, then answer with Rhodes chords. |
 
 ### Make your own beat
 

@@ -365,18 +365,18 @@ def controls():
 
 
 def cheat():
-    p=Sheet(2,'First beat','AMBIENT HOUSE   /   Two questions become\na pad and a bass line. Add chords on C, then\nbuild a drum pattern underneath.',
+    p=Sheet(2,'First beat','WORD GROOVE   /   Start at 120 BPM. Use A\nfor HELLO? and B for CAN YOU HEAR ME.\nLeave C free to record the mix.',
             'Long prints and drones need RAMBLE 1.3 or later. Back up before switching.',total=3)
-    for i,(src,n,title) in enumerate([('first',3,'01    HEAR THE LINE'),('first',9,'02    PAD ON A'),('first',6,'03    BASS ON B'),('first',7,'04    ADD DRUMS')]):
+    for i,(src,n,title) in enumerate([('first',3,'01    SHAPE A VOICE'),('first',9,'02    HOLD A VOWEL'),('first',6,'03    PITCH WORDS'),('first',10,'04    RESAMPLE TO C')]):
         p.still(i,capture(src,n),title)
-    p.block(0,'Write and speak',
-            'Press EDIT and type HELLO. LFO opens the\ngrid. Use K2 for the row and K1 for the letter.\nSelect ? and press SEL. EDIT finishes the line.\nSEL speaks it. Turn ALGO left twice for Mara.\nSet K2 to 45 and K1 to 41. Press REC to print\nthe whole phrase to the first free track.')
-    p.block(1,'Sustain a vowel',
-            'On A turn ALGO to HELLO 2. Lower K4 to 59.\nSEL plays the cut. Tap OCT+ to hold it. K2 sets\npitch and K3 changes width. Turn PRESETS to\nC. Turn SELECT past Stretch to the synth bank.\nChoose Halo with ALGO. Hold OCT− for K2 Loop\nand K3 Min. Play the chord from the keys.')
-    p.block(2,'Make a bass hit',
-            'HOME then ENV opens a new line. Type CAN\nYOUR HEAR ME? Choose Rowan. Set K1 to 46,\nK2 to 44. REC prints to B. ALGO picks ME.\nTurn K1 to trim the attack. Press ENV. Set\nK4 On, K2 to 180 ms and K3 to 65 ms. EDIT\nreturns. Turn SELECT to Grain, then tap SEQ.')
-    p.block(3,'Bring in the drums',
-            'Set K3 to Clip, K1 to 120 BPM and K2 to −12.\nTap 3, 7, 11 and 15. Set K2 to −5 and tap 16.\nPress PLAY. Turn PRESETS to Drums. Set K4\nto Jack. Tap 1, 5, 9 and 13. SELECT the snare\nand tap 5 and 13. Add hats on 3, 7, 11 and 15.\nGLO opens Mix. OCT− with SEL clears solos.')
+    p.block(0,'Hear each change',
+            'Set K1 to 120 on Drums. HOME returns to Voice.\nEDIT opens the text. Type HELLO? and finish\nwith EDIT. Turn ALGO left twice for Mara. Tap\nSEL after each turn. K1 sets pace, K2 pitch.\nLower K3 for a darker vowel. Raise K4 for\nmore breath. REC prints the line to A.')
+    p.block(1,'Write an answer',
+            'On A turn ALGO to HELLO 2 and tap OCT+ for\na pad. HOME then ENV opens a new line. Type\nC A and use SEL for CAN, YOU, HEAR and ME.\nOCT− removes the final space. Choose Rowan.\nEDIT finishes. Turn PRESETS to A and tap OCT+\nto release. HOME returns to the new phrase.')
+    p.block(2,'Sequence the words',
+            'Set Rate to 51 and Formant to 76. REC prints\nto B. Press SEQ to chop it. Turn ALGO to HEAR.\nTap step 1. Set K2 to +7 and tap step 4. Turn\nALGO to ME, set K2 to −5 and tap step 11.\nGLO opens Mix. K1 adjusts the level. Add\ndelay with K3 and plate with K4.')
+    p.block(3,'Record one bar',
+            'In Mix, turn PRESETS to empty C. Press REC\non the downbeat. Check MIX + FX and TO C.\nAt 120 BPM, two seconds hold one bar. PLAY\nstops the pattern. SEL plays the new clip.\nTurn SELECT to Stretch and tap SEL for 8×.\nTracks A and B keep their original takes.')
     p.table('On stage',[
         ('SONG','K1 part, K2 rows, K3 tempo, K4 repeats. ENV copies. OCT+ queues a row.'),
         ('OCT− + SEQ','Cycle EUCLID, ORBIT and GATE outside SONG. OCT+ with SEL enables.'),
