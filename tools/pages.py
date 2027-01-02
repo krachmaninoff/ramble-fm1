@@ -1,4 +1,4 @@
-"""Stage just the two standalone players and their notices for GitHub Pages."""
+"""Stage both standalone players, references and notices for GitHub Pages."""
 import json
 from pathlib import Path
 import tempfile
@@ -20,7 +20,14 @@ def stage():
     if player.count(link) != 1 or b'id="keybed"' not in player or b'@PANEL_CSS@' in player:
         raise SystemExit('Rebuild the FM-1 player with the Session link')
     # The online instrument lives at the project root instead of in player/.
+    references={}
+    for name in ('RAMBLE.pdf','RAMBLE-Cheat-Sheet.pdf'):
+        href=('href="../'+name).encode()
+        if href not in player:raise SystemExit('Missing guide link: '+name)
+        player=player.replace(href,('href="'+name).encode())
+        references[name]=(Path('docs')/name).read_bytes()
     public = {
+        **references,
         'index.html': player.replace(link, b'href="session/index.html"'),
         'session/index.html': (build / 'session/index.html').read_bytes(),
         'LICENSE': Path('LICENSE').read_bytes(),

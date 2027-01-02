@@ -675,7 +675,7 @@ worker.onmessage=({data:m})=>{
   if(m.opened!==undefined){
     opened=m.opened
     if(!initial.length)message('Browser storage unavailable. Use Projects to export.')
-    else if(opened<0 && initial.some(Boolean))message('Local data unreadable. Opened example without saving.')
+    else if(opened<0 && initial.some(Boolean))message('Local data unreadable. Started blank without saving.')
     else if(opened>0)message('Recovered a previous save. Export a backup to keep a copy.')
     return
   }
@@ -731,7 +731,7 @@ $('#motion').onchange=()=>send(26)
 document.addEventListener('keydown',e=>{
   if(e.defaultPrevented)return
   if(e.target===picker)return
-  if(e.target.matches('input') || e.isComposing)return
+  if(e.target.matches('input,select,textarea') || e.target.isContentEditable || e.target.closest('#guide') || e.isComposing)return
   if(!$('#question').hidden){if(e.key==='Escape')cancelRestore();return}
   const typing=state[1]&&!state[3],grid=state[5]
   if(e.altKey){
@@ -754,6 +754,10 @@ document.addEventListener('keydown',e=>{
       return
     }
   }
+  // Once typing starts, Space and Enter belong to the line, not to the
+  // last toolbar button clicked (for example Enable sound).
+  const letter=(typing||canWrite(state))&&/^[a-z0-9 .,!?':;\-]$/i.test(e.key)
+  if(letter&&e.key!==' '&&e.target.matches('button,[role="spinbutton"]'))e.target.blur()
   if((e.key===' '||e.key==='Enter') && e.target.matches('button:focus-visible'))return
   let a={Escape:[11],ArrowLeft:[typing&&!grid?8:5,-1],ArrowRight:[typing&&!grid?8:5,1],Enter:[1]}[e.key]
   if(grid && ['ArrowDown','ArrowUp'].includes(e.key))a=[15,e.key==='ArrowDown'?1:-1]
@@ -761,8 +765,8 @@ document.addEventListener('keydown',e=>{
   if(typing && e.key==='Backspace')a=[7]
   if(typing && e.key==='Delete')a=[43]
   if(typing && (grid||offer?.words.length) && e.key==='Tab'&&!e.shiftKey&&!e.target.matches(':focus-visible'))a=[6]
-  if(typing && /^[a-z0-9 .,!?':;\-]$/i.test(e.key))a=[9,e.key.charCodeAt(0)]
-  if(!typing && e.key===' ')a=[1]
+  if(letter)a=[9,e.key.charCodeAt(0)]
+  else if(!typing && e.key===' ')a=[1]
   if(!a)return
   e.preventDefault()
   if(e.repeat&&![5,7,8,9,15,43].includes(a[0]))return

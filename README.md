@@ -10,7 +10,9 @@ Type a sentence. Let a second voice answer it over a beat. Record one word, free
 
 ## New in 1.3 · From a sentence to a beat
 
-[**Watch RAMBLE 1.3.0 · Dead Air**](docs/RAMBLE-1.3.0.mp4) · Type four radio messages, turn two of them into a house groove, and record a bar of the mix. Follow the lit controls and the instruction beneath the FM-1. The screen and stereo mix come from RAMBLE. [Page 2 of the cheat sheet](docs/RAMBLE-Cheat-Sheet.pdf#page=2) has the settings and step numbers.
+**Improved workflow:** Start on a blank line. Press **EDIT**, type a few words and press **PLAY** to hear them. All eleven voices respond to punctuation. **REC** captures the whole line from the beginning. On the new clip, press **SEQ** for a beat or tap **OCT+** for a drone.
+
+[**Watch RAMBLE 1.3.0 · Dead Air**](docs/RAMBLE-1.3.0.mp4) · Type four radio messages, turn two of them into a house groove, and record a bar of the mix. Follow the lit controls and the instruction beneath the FM-1. The screen and stereo mix come from RAMBLE. [First session · manual page 4](docs/RAMBLE.pdf#page=4) has the settings and step numbers. Keep the [FM-1 panel and knob chart](docs/RAMBLE-Cheat-Sheet.pdf) beside the instrument.
 
 | Time | What to watch for |
 |:---|:---|
@@ -91,17 +93,18 @@ node tests/mflasher.mjs RAMBLE-1.3.0.fwsc --expected-sha256 SHA256_FROM_RELEASE
 
 ## Local player and reference
 
-[Open the web player](https://krachmaninoff.github.io/ramble-fm1/) or, after the [linked build](#build-locally), open `build/player/index.html` in Edge or Chrome. Both run the FM-1’s C sound engine and 240×240 display. Choose **Enable sound**, then **SEL** for one line or **PLAY** for the band. Drag or scroll a knob. Tap the LCD to enlarge it.
+[Open the web player](https://krachmaninoff.github.io/ramble-fm1/) or, after the [linked build](#build-locally), open `build/player/index.html` in Edge or Chrome. Both run the FM-1’s C sound engine and 240×240 display. Choose **Enable sound**. On the blank start screen, press **EDIT** to write or **SEL** to load the example. Once a line is on VOICE, **SEL** speaks it and **PLAY** starts the song. Drag or scroll a knob. Tap the LCD to enlarge it.
 
-The **live key map** follows your current page. Press **E** to edit, type with the keyboard or tap the 27 keys, and press **Enter** to preview. **Esc** returns home. On DRUMS the white keys become steps. On A, B and C they play the selected instrument. **Studio** opens the expanded editing controls without interrupting playback. Narrow screens open Studio with the key map below. Save slots belong to each browser and site; export a `.rmb` backup to move projects between the online and offline players.
+The **live key map** follows your current page. On VOICE, type directly with your computer keyboard, paste text or tap the 27 keys. Press **Enter** to preview your draft. **Esc** returns home. On DRUMS the white keys become steps. On A, B and C they play the selected instrument. The FM-1 panel opens by default, with the legend on the right or below on narrow screens. **Studio** opens the expanded editing controls without interrupting playback. Save slots belong to each browser and site; export a `.rmb` backup to move projects between the online and offline players.
 
 <details>
 <summary>Offline files, print references and movies</summary>
 
 | File in `build/` | Use it for |
 |---|---|
-| `RAMBLE-Cheat-Sheet.pdf` | Three A4 pages: panel controls by mode, quick keys and a 16-screen map |
-| `RAMBLE.pdf` | Six illustrated pages: first song, sampling, Session, band, motion and sources |
+| `RAMBLE-Cheat-Sheet.pdf` | Two A4 pages: labelled FM-1 panel, button legends, K1–K4 by mode and shortcuts |
+| `RAMBLE.pdf` | 16 searchable pages. [Start here](docs/RAMBLE.pdf#page=1) · [Voice](docs/RAMBLE.pdf#page=5) · [Mix and recording](docs/RAMBLE.pdf#page=8) · [Save, MIDI and USB](docs/RAMBLE.pdf#page=13) · [Shortcuts](docs/RAMBLE.pdf#page=14) · [Recovery](docs/RAMBLE.pdf#page=16) |
+| `RAMBLE-1.3.0.mp4` | Dead Air: follow the FM-1 controls from a blank line to a resampled groove |
 | `screens/index.html` | 42 captioned screen captures, each linked to its native PNG |
 | `Screens.png` | A single overview of the complete screen gallery |
 | `session/index.html` | Local rehearsal with independent instruments and simulated packets |
@@ -209,7 +212,7 @@ The recorded signal combines the selected channels after level, mute/solo, pan a
 
 The device header shows the FM-1 battery in three bars or **USB** on host power. It stays blank until a reading is available. The browser has no FM-1 battery reading.
 
-**SAVE** stores one project locally. In the browser use Projects to export and restore `.rmb` files. Moving the page or clearing site data can make browser saves unavailable. Library settings use V10, second-bank sounds use V11 and source preferences use V12. Older firmware cannot read these newer formats.
+**SAVE** stores one project locally. In the browser use Projects to export and restore `.rmb` files. Moving the page or clearing site data can make browser saves unavailable. Library settings use V10, second-bank sounds use V11 and source preferences use V12. The newer voices require V13 or V14. Long prints and drones require V15 (RAMBLE 1.3.0 or later). Back up before switching versions.
 
 **OCT+ + SAVE** opens the working project when stopped and unlinked. In the browser choose **Projects → Edit working project**. Focus the target first. SELECT chooses an operation; SEL opens a review with CANCEL selected. Turn right to APPLY and press SEL. HOME cancels. Clear Take keeps settings and notes but removes obsolete slice references. Clear Steps affects the chosen pattern (one drum row or the voice gate on those tracks). Clear Orbit affects all three readers. Reset Track clears one A/B/C instrument including its four patterns. New Song and Load Example replace all unsaved work. Reload Save on the panel restores the journal; use Reload save under Projects on the web. None of these commands overwrites the saved copy.
 

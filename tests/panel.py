@@ -22,6 +22,20 @@ with sync_playwright() as pw:
         wait(condition)
 
     wait('state.length===135 && !context && hardware && state[132] && !state[10] && !state[47]')
+    # No EDIT or audio click first. F, E, M, R, G, V and L are also panel
+    # shortcuts outside Voice. None may steal a letter as the worker catches up.
+    line="fm-1, every signal!"
+    page.keyboard.type(line)
+    wait(f'state[1] && state[10]==={len(line)} && state[37]==={len(line)} && !context')
+    page.keyboard.press('ArrowLeft');page.keyboard.press('Backspace')
+    wait(f'state[10]==={len(line)-1} && state[37]==={len(line)-2}')
+    page.keyboard.press('l');page.keyboard.press('Enter');wait('state[126] && peak>.005 && !state[0]')
+    page.reload();wait('state.length===135 && !context && state[132] && !state[10]')
+    page.click('#audioOn');wait('context?.state==="running"')
+    page.keyboard.type('can you hear me?')
+    wait('state[10]===16 && context.state==="running"')
+    page.keyboard.press('Enter');wait('state[126] && !state[0]')
+    page.reload();wait('state.length===135 && !context && state[132] && !state[10]')
     tap('SEL','state[10]===15 && !state[132] && !context')
     page.tap('[data-panel="OCT+"]');wait('state[128]===1')
     page.tap('[data-panel="OCT−"]');wait('state[128]===2 && !state[2]')
@@ -31,7 +45,7 @@ with sync_playwright() as pw:
         assert page.evaluate('''() => {
           const box=s=>document.querySelector(s).getBoundingClientRect()
           return document.body.scrollWidth<=innerWidth && box('canvas').width>=240 &&
-            box('#map').width>200 && (innerWidth<1100 || box('#map').left>box('.fm').right) &&
+            box('#map').width>200 && box('#map').left>box('.fm').right &&
             [...document.querySelectorAll('#instrument button')].every(b=>b.scrollWidth<=b.clientWidth+1)
         }'''),width
     page.click('#audioOn');wait('context?.state==="running" && !state[0]')
@@ -76,8 +90,14 @@ with sync_playwright() as pw:
     tap('HOME','state[127] && state[10]===7')
     tap('OCT−','state[131]===9 && state[0]')
     tap('PLAY','!state[0]')
-    page.set_viewport_size({'width':375, 'height':810});wait('!hardware')
-    assert page.is_visible('.surface canvas') and page.is_visible('#map')
+    for w in (800,768,375,320):
+        page.set_viewport_size({'width':w,'height':810})
+        assert page.is_visible('#instrument canvas') and page.is_visible('#map')
+        assert page.evaluate('document.body.scrollWidth<=innerWidth')
+        if w>=760:assert page.locator('#map').bounding_box()['x']>page.locator('.fm').bounding_box()['width']
+    page.click('#switchView');wait('!hardware')
+    assert page.is_visible('.surface canvas')
+    page.click('#switchView');wait('hardware && state[10]===7')
     assert page.evaluate('document.body.scrollWidth<=innerWidth')
     assert not errors,errors
     browser.close()

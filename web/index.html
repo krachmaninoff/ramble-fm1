@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#000000">
 <title>RAMBLE · FM-1 web player · @VERSION@</title>
-<meta name="description" content="Play RAMBLE in your browser. Type a line, hear eight offline voices and play a five-track FM-1 groovebox.">
+<meta name="description" content="Play RAMBLE, a five-track FM-1 groovebox with eleven offline text-to-speech voices. Type a line, hear it, then chop it into a beat or hold it as a drone.">
 <style>
 @font-face{font-family:Barlow;src:url(data:font/ttf;base64,@FONT@) format('truetype');font-weight:500;font-display:swap}
 @font-face{font-family:Plex;src:url(data:font/ttf;base64,@MONO@) format('truetype');font-weight:500;font-display:swap}
@@ -156,6 +156,16 @@ footer{border-top:1px solid var(--rule);padding-top:12px;color:var(--soft)}
 aside{border-top:1px solid var(--rule);margin-top:12px;padding:12px 0;color:var(--soft);line-height:1.5}
 aside p{max-width:79ch;margin:8px 0}
 aside .row{max-width:540px}
+#guide{color:var(--paper);max-width:84ch;line-height:1.55}
+#guide nav{display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap;margin:12px 0 20px}
+#guide a,#guide summary{color:var(--hot);font:500 14px/1.5 var(--mono);cursor:pointer}
+#guide a{text-underline-offset:4px}
+#guide details{border-top:1px solid var(--rule);padding:0 0 2px}
+#guide summary{padding:14px 0}
+#guide details[open] summary{color:var(--paper)}
+#guide details p{margin:0 0 14px;color:#cfe3f3}
+#guide strong{color:var(--hot)}
+#guide :focus-visible{outline:2px solid var(--hot);outline-offset:3px}
 strong,#question{color:var(--paper);font-weight:500}
 #status{color:var(--hot);font-size:16px}
 #question{margin:12px 0}
@@ -258,7 +268,7 @@ button:enabled:active{background-color:var(--beam);color:black!important;transit
         <div id="keybed" role="group" aria-label="27 touch keys"></div>
       </div>
       <div id="fast"></div>
-      <p id="rigTip">Drag or scroll a knob · Click the screen to enlarge · Studio opens all editing tools</p>
+      <p id="rigTip">VOICE: type or paste · Enter to hear your draft · Drag or scroll knobs · Click the screen to enlarge</p>
     </section>
   </div>
   <div class="surface">
@@ -367,30 +377,54 @@ button:enabled:active{background-color:var(--beam);color:black!important;transit
     <p><a style="color:var(--hot)" href="../session/index.html" target="_blank" rel="noopener">Open two-player rehearsal</a> to try a host and client locally. The browser simulates the link.</p>
   </aside>
   <aside id="guide" hidden>
+    <p><strong>First line.</strong> Type directly on your computer keyboard, paste a line on VOICE or tap the FM-1 keys. Press Enter or PLAY to hear it. REC prints it from the start. On the new clip, press SEQ to chop it into a beat or tap OCT+ to hold a drone.</p>
+    <nav aria-label="Player references">
+      <a href="../RAMBLE-Cheat-Sheet.pdf" target="_blank" rel="noopener">FM-1 cheat sheet</a>
+      <a href="../RAMBLE.pdf" target="_blank" rel="noopener">Manual</a>
+      <a href="../RAMBLE.pdf#page=4" target="_blank" rel="noopener">Dead Air</a>
+      <label><input id="motion" type="checkbox"> Reduce motion</label>
+    </nav>
+    <details><summary>01 · Speak a line and change the voice</summary>
+    <p><strong>Voice.</strong> Turn ALGO to choose the speaker. Try K1 for rate, K2 for pitch, K3 for vowel colour and K4 for air. Press PLAY between changes while typing. SELECT browses suggested words. PRESETS moves the cursor.</p>
     <p><strong>Punctuation</strong> works on all eleven voices. Try “WE ARE READY, WE CAN GO.” A comma lifts the vowel before a short pause. A period drops the pitch, an exclamation adds emphasis and a yes/no question rises. Deadpan stays flat between marked endings. Press Enter to hear the entire draft.</p>
-    <p><strong>FM-1 panel</strong> Drag or scroll an encoder, or focus it and use the arrow keys. The live key map follows the page and shows available shortcuts. The 27 touch keys type letters on Voice, toggle steps on Drums and play notes on the three instruments. Open Studio for direct access to every editing tool. Narrow screens use Studio automatically.</p>
-    <p><strong>Drums</strong> K2 picks a style, K3 writes a part and K4 changes kits. These edits affect every use of the pattern. Fill adds a one-shot ending during playback. Rec drums records the dry beat.</p>
-    <p><strong>Synth bank</strong> On A, B or C, select Synth after Stretch. More opens voice, play mode, chord and motion cycle. Choose Pad for sustain, Loop for rhythmic movement. Play a note, then Freeze. Steps K3 writes a bass, keys or pad part. K4 changes its voice. In Song, edit a pattern to arrange these parts.</p>
-    <label><input id="motion" type="checkbox"> Reduce motion</label>
+    <p><strong>FM-1 panel.</strong> Drag or scroll an encoder, or focus it and use the arrow keys. The live key map shows available shortcuts. The 27 touch keys type letters on Voice, toggle steps on Drums and play notes on the three instruments. Studio opens the expanded editing controls. Choose FM-1 to return.</p>
     <p><strong>Speak</strong> previews the selected line once. On Voice press SEL on the FM-1. While typing or in the character grid, press PLAY or Enter. Tap again to stop the line. An existing beat keeps running. Exit editing to start or stop the song with Play. Escape returns home. Drag knobs up or right, scroll, or focus and use the arrow keys. Shift for fine drag. Panic cuts the sound and cancels recording.</p>
     <p><strong>Scope</strong> shows the stereo master. Its ring settles between hits. Back returns to the same controls. On the panel, press OCT+ and EDIT together, then HOME to return. The twisting strands on a track follow its live signal. A sampler’s outer outline shows the stored take.</p>
     <p><strong>Phrases</strong> selects a line to loop. Edit to type. Tap a suggested word or press Alt + its number to insert at the caret. ↑ ↓ or − / + cycle suggestions; Tab accepts the highlight. ← → move the caret. Done returns to the previous page. Queue toggles a launch on the next bar or next start.</p>
     <p><strong>Grid</strong> shows four rows of up to twelve characters. Use K1 or ← → to select a character, K2 or ↑ ↓ to change rows. SEL inserts it. SPACE is last on row 4, after the semicolon. Grid returns to text.</p>
-    <p><strong>Song</strong> starts playback at the selected row. Choose a row with − / +, then tap Voice, Drums, A, B or C. K1 assigns a phrase or one of four patterns per instrument. K2 sets the song length, K3 the tempo and K4 the number of passes through this row. Queue jumps at the next bar. Loop repeats the song.</p>
+    </details>
+    <details><summary>02 · Add drums, synths and song rows</summary>
+    <p><strong>Drums.</strong> From VOICE, turn PRESETS to Drums. SEL adds a beat on an empty grid. K1 sets tempo. K2 picks a style, K3 writes a part and K4 changes kits. These edits affect every use of the pattern. Fill adds a one-shot ending during playback. Rec drums records the dry beat.</p>
+    <p><strong>Synth bank.</strong> On A, B or C, select Synth after Stretch. More opens voice, play mode, chord and motion cycle. Choose Pad for sustain, Loop for rhythmic movement. Play a note, then Freeze. Steps K3 writes a bass, keys or pad part. K4 changes its voice. In Song, edit a pattern to arrange these parts.</p>
+    <p><strong>Song.</strong> Choose a row with − / +, then tap Voice, Drums, A, B or C. K1 assigns a phrase or one of four patterns per instrument. K2 sets the song length, K3 the tempo and K4 the number of passes through this row. Play starts at the selected row. Queue jumps at the next bar. Loop repeats the song.</p>
     <p><strong>Pause</strong> silences one cell without losing its part. Pause row covers all five, keeping individual pauses intact. Insert silence adds a silent bar before this row. Set Offset to delay a part by up to 15 sixteenths within the bar. Row settings take effect on the next pass; effect tails can ring out.</p>
     <p><strong>Edit</strong> changes a shared line or pattern everywhere it appears. Copy first for a variation on this row only. In the pattern editor choose a drum or pitch, then tap steps. Done returns to the row. Pattern 01 is the regular track pattern. Use steps switches from a sequence engine to the written notes. Clear in Song removes just the phrase assignment; Clear in Phrases resets the shared line. Undo covers eight recent edits.</p>
+    </details>
+    <details><summary>03 · Follow the Dead Air performance</summary>
     <p><strong>Dead Air.</strong> Start at 120 BPM. Press EDIT, type HELLO and press PLAY. LFO opens the grid. Turn K2 to the last row, choose a mark with K1 and press SEL, then PLAY. Erase with OCT− and compare a period, comma, exclamation and question mark. Keep HELLO? and return with LFO. Choose Mara with ALGO. Preview as you adjust pace, pitch, vowel colour and breath.</p>
     <p><strong>Make a bass hit.</strong> Press REC to print to A and SEQ to chop. Hold OCT− and press ENV to undo the pattern. Select the last syllable with ALGO and set K2 to −19. Tap steps 3, 7, 11 and 15. Press ENV, SEL, then EDIT for short hits. Turn PRESETS to Drums and press SEL at 0:34 to add the beat. Set K4 to Jack and K2 to House. HOME then ENV opens another line without stopping the beat.</p>
     <p><strong>Make a beat of words.</strong> Enter CAN YOU HEAR ME with Rowan. Print to B, press SEQ, then place HEAR and ME on the white keys at different K2 pitches. Open Mix with GLO. Add delay and plate to B, select empty C and press REC to resample the mix. At 120 BPM the two seconds capture one bar. Stop the pattern and press SEL on C to hear the recording alone.</p>
     <p><strong>Radio break.</strong> Press HOME then OCT− to restart the beat. Select A, lower K4 and tap OCT+ to hold the vowel over the groove. Tap again to release. Use HOME then ENV for each new line. Type NO SIGNAL FROM EARTH, then WE ARE NOT ALONE. Choose Hush for the reply. In Mix, select A and hold OCT+ while pressing SEL to solo the bass. OCT− with SEL clears solos.</p>
+    </details>
+    <details><summary>04 · Print a take, chop words or hold a drone</summary>
     <p><strong>Print line</strong> speaks the selected phrase into a take from the beginning. Longer prints trade high-frequency detail for time. From Clip, choose Chop for an editable beat or Drone for a held texture. SELECT changes Aura, Hollow and Static. OCT+ returns to the dry clip. Save a backup before using older firmware: long prints and drones need V15 support.</p>
     <p><strong>Slice</strong> chooses the whole take, a word or a cut for playing and step entry. In Clip, More opens fine trim, fade, autoplay and auto gain. In Grain, More opens scan, blend, interval and shared quality. In Stretch, K2 sets Auto, Eco or High for this track only.</p>
+    </details>
+    <details><summary>05 · Sequence and modulate a part</summary>
     <p><strong>Seq</strong> opens pattern pages. Enable turns on the selected pattern; Back returns to the track without stopping it. Gate shapes speech with sixteen steps. An empty gate lets the voice through. Euclid works on voice, each drum lane and A–C. Detail opens tempo and instrument pitch controls.</p>
     <p><strong>Seq → Morph</strong> selects a track and destination with the track buttons and − / +. Turn K1 and K2 to set A and B, or capture the current value. Enable moves between them during playback. K3 sets round-trip time and K4 the curve. Hold freezes the motion. In Detail, K3 positions it manually and K4 switches Hold on or off.</p>
     <p><strong>Orbit</strong> shares one note row across A–C. Select a step, enter a pitch or press Rest. Enable each head separately. Detail sets length, tempo, swing and start. Env shapes sequenced notes. Grain’s Flow plays continuously during transport.</p>
     <p><strong>Arp</strong> plays held notes on an enabled part. Hold two pads or use A S D F G H J K L. K4 latches the chord; Clear hold releases it. Use the range buttons to reach ±24 semitones. Select a recorded take, Synth or Chime before playing.</p>
+    </details>
+    <details><summary>06 · Mix, resample and rebake</summary>
     <p><strong>Rebake</strong> with Mix → Sources. The focused channel starts included. Pick a track and tap Add or Remove. K1 selects a destination outside the group. Rebake prints the selected strips before shared effects. Check the destination before confirming a replacement.</p>
     <p><strong>Resample</strong> with Mix → Rec. Mix includes effect returns; Dry voice adds direct speech. Choose a track to mute or solo. Press FX repeatedly for filter, delay and plate. More opens secondary controls.</p>
+    </details>
+    <details><summary>07 · Save, recover and troubleshoot</summary>
+    <p><strong>Keep a copy.</strong> Save stores the project in this browser. Use Projects → Export .rmb before clearing site data or changing players. Reload save replaces unsaved changes.</p>
+    <p><strong>No sound?</strong> Enable sound and check the master level. On a blank line press EDIT, type a word and press Enter. For a missing part check Mix for mute, solo and channel level.</p>
+    <p><strong>Wrong playback?</strong> PLAY in TEXT previews the line. Press EDIT to finish before starting the song. In STEPS, return to the instrument to play notes on the keys. <a href="../RAMBLE.pdf#page=16" target="_blank" rel="noopener">Recovery guide</a></p>
+    </details>
   </aside>
 </main>
 <dialog id="large"><button id="closeLarge">Close ×</button></dialog>

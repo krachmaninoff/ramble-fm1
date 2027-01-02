@@ -1,17 +1,16 @@
 /* Physical view of the same instrument. The LCD, parameter controls, word
    offers and track buttons move between views without restarting the core. */
-const widePanel=matchMedia('(min-width:830px)')
 const instrument=$('#instrument'),monitor=$('.monitor'),large=$('#large')
-let studio=location.hash==='#studio',hardware=false,enteringText=false
+let studio=location.hash==='#studio',hardware=false
 function arrangePanel(){
   if(large.open)large.close()
   releaseNotes()
-  hardware=widePanel.matches&&!studio
+  hardware=!studio
   document.body.classList.toggle('hardware',hardware)
   instrument.hidden=!hardware
   $('#switchView').textContent=hardware?'Studio':'FM-1'
   $('#switchView').title=hardware?'Open the expanded editing controls':'Show the FM-1 panel'
-  $('#map').hidden=widePanel.matches&&!hardware
+  $('#map').hidden=!hardware
   if(hardware){
     $('#zoom').append(monitor);$('#pots').append($('#knobs'));$('#fast').append($('#tracks'),words)
   }else{
@@ -20,7 +19,6 @@ function arrangePanel(){
   if(state.length)updatePanel(state)
 }
 $('#switchView').onclick=()=>{studio=!studio;arrangePanel()}
-widePanel.addEventListener('change',arrangePanel)
 $('#zoom').onclick=()=>{large.append(monitor);large.showModal();$('#closeLarge').blur()}
 $('#closeLarge').onclick=()=>large.close()
 large.onclose=()=>{if(hardware)$('#zoom').append(monitor)}
@@ -106,7 +104,6 @@ for(const name of panelNames){
   $(name.startsWith('OCT')?'#octaves':'#switches').append(el)
   el.onclick=()=>{
     if(el.disabled)return
-    if(name==='EDIT'&&state[127]&&!state[1])enteringText=true
     el.blur();lightKey(el);lightKey(keyRows[name]);panelAction[name]?.()
   }
 }
@@ -123,7 +120,7 @@ const touches=Array.from(letters,(letter,i)=>{
   function start(id){
     if(el.disabled)return
     if(keyMode==='pitch')noteOn(id,Math.max(-24,Math.min(24,i-12+register)))
-    if(keyMode==='letters'){enteringText=true;command(9,letter.charCodeAt(0))}
+    if(keyMode==='letters')command(9,letter.charCodeAt(0))
     if(keyMode==='beat'&&step>=0)command(22,step)
     lightKey(el)
   }
@@ -169,9 +166,13 @@ function mapping(name,label,shortcut=''){
   if(cap.textContent!==shortcut)cap.textContent=shortcut
   const value=row.querySelector('span');if(value.textContent!==label)value.textContent=label
 }
+// Letters on VOICE belong to the draft, even before the first TEXT frame.
+// The native TYPE command enters the editor and inserts the first letter.
+function canWrite(s){
+  return s[127]&&!s[6]&&!s[20]&&s[35]<0&&!s[128]
+}
 function updatePanel(s){
   if(!s.length)return
-  enteringText=false
   const name=panelMode(s),track=s[3],text=s[1]&&!track,grid=s[5],part=track>=2,bus=s[12],bank=s[14],song=s[4],page=s[51],morph=s[64]
   const project=s[122],source=s[117],confirm=s[20]||s[35]>=0,record=s[6],pitch=keys==='pitch',running=s[0],scope=s[109]
   const write=(id,t)=>{const el=$(id);if(el.textContent!==t)el.textContent=t}
@@ -181,8 +182,8 @@ function updatePanel(s){
   $('#transportState').className=record?'recording':live?'live':''
   Array.from($('#clockStrip').children).forEach((el,i)=>el.classList.toggle('lit',i===s[32]))
   updateBed(s)
-  const playTip=s[132]?'Press EDIT to write your first line, or SEL to load an example.':text?grid?'Turn K1 and K2 to choose a character. SEL inserts it. LFO returns to words.':'PLAY speaks. SEQ loops this line with the beat. ARP adds it to the song. REC captures it.':
-    s[127]?running?'EDIT changes the selected line over the beat. REC captures the sounding voice.':'SEL speaks this line. ENV starts a new one. SELECT chooses a phrase. PLAY starts the song.':$('#hint').textContent
+  const playTip=s[132]?'Type on your PC keyboard and press Enter to hear the line. Or press SEL for an example.':text?grid?'Turn K1 and K2 to choose a character. SEL inserts it. LFO returns to words.':'Enter speaks. Tab accepts a word. REC prints the whole line. SEQ loops it with the beat.':
+    s[127]?running?'Type over the beat. REC prints the whole line from the start.':'Type or paste a line. SEL speaks it. ENV opens a new line. PLAY starts the song.':$('#hint').textContent
   write('#playTip',playTip)
   const select=scope?'':project?'Operation':source?'Sound':morph?'Destination':page?$('#browse .line').hidden?'':$('#selection').textContent:bus===1?'Channel':bus?'Effect':song?'Song row':grid?'Character':text?'Suggestion':s[11]?'Pitch':part?'Engine':track?'Drum lane':'Phrase'
   const algo=scope||source||project||bus?'':text?'Voice':song?'Section':morph?'':page?$('#algo').hidden?'':'Scale':part?s[27]===3?'Synth voice':s[27]<3?'Slice':'':track?'':'Voice'
@@ -241,24 +242,39 @@ function updatePanel(s){
     const el=panelButtons[k],item=actions[k]
     panelAction[k]=item?.[1];el.disabled=!item
     el.title=item?`${k} · ${item[0]}`:`${k} · Not assigned`
-    const typingKey=text&&hotkeys[k]?.length===1
-    mapping(k,item?.[0],typingKey?k==='OCT−'?'Backspace':k==='SEL'?'Tab':'':pitch&&keyNames.includes(hotkeys[k])?'':hotkeys[k])
+    const shortcut=hotkeys[k]
+    const reserved=canWrite(s)&&/^[A-Z]$/.test(shortcut)
+    mapping(k,item?.[0],text&&k==='OCT−'?'Backspace':text&&k==='SEL'?'Tab':
+      reserved||pitch&&keyNames.includes(shortcut)?'':shortcut)
     pressed(el,({PLAY:text?s[126]:running,REC:record,EDIT:text,GLO:bus===1,FX:bus>1,ARP:bank||page===ARP,LFO:grid||morph,SEQ:song||s[11],ENV:page===ENV})[k])
   }
-  mapping('KEYS',keyMode==='letters'?'Type a line':keyMode==='beat'?'Toggle steps':pitch?'Play notes':'',pitch?'A…L':text?'A…Z':'')
+  mapping('KEYS',keyMode==='letters'?'Type a line':keyMode==='beat'?'Toggle steps':pitch?'Play notes':'',pitch?'A…L':canWrite(s)?'A…Z':'')
   mapping('PANIC','Stop all sound','Shift Esc')
 }
+function keyboardReserved(e){
+  return e.defaultPrevented||e.isComposing||e.target.isContentEditable||e.target.closest('input,select,textarea,aside,a,summary')||!$('#question').hidden
+}
+document.addEventListener('paste',e=>{
+  if(keyboardReserved(e)||!canWrite(state))return
+  const text=e.clipboardData?.getData('text/plain').replace(/[\r\n\t]+/g,' ')
+  if(!text)return
+  e.preventDefault()
+  if(!/^[a-z0-9 .,!?':;\-]+$/i.test(text)){message('Use letters A–Z, digits and FM-1 punctuation.');return}
+  if(text.length>64-state[10]){message(`Only ${64-state[10]} characters left on this line.`);return}
+  if(e.target.matches('button,[role="spinbutton"]'))e.target.blur()
+  for(const c of text)send(9,c.charCodeAt(0))
+})
 document.addEventListener('keydown',e=>{
-  if(e.defaultPrevented||e.isComposing||e.target.matches('input,select')||!$('#question').hidden)return
+  if(keyboardReserved(e))return
   if(e.key==='Escape'&&large.open){e.stopImmediatePropagation();return}
   if(e.shiftKey&&e.key==='Escape'){e.preventDefault();command(28);return}
-  if((!hardware&&widePanel.matches)||!state.length||e.altKey)return
+  if(!hardware||!state.length||e.altKey)return
   const k=e.key.toUpperCase(),typing=state[1]&&!state[3]
   if(e.ctrlKey||e.metaKey){if(k==='S'){e.preventDefault();if(!e.repeat)panelButtons.SAVE.click()}return}
-  if(enteringText&&!typing&&/^[a-z0-9 .,!?':;\-]$/i.test(e.key)){
-    e.preventDefault();command(9,e.key.charCodeAt(0));return
+  if(canWrite(state)&&k.length===1&&glyphs.includes(k)){
+    if(e.key===' '&&e.target.matches('button:focus-visible'))return
+    lightKey(touches[letters.indexOf(k)]);return
   }
-  if(typing&&k.length===1){const i=letters.indexOf(k);if(i>=0)lightKey(touches[i])}
   if(typing||keys==='pitch'&&keyNames.includes(k))return
   const name=Object.keys(hotkeys).find(n=>hotkeys[n]===(k==='-'?'−':k))
   if(name&&!panelButtons[name].disabled){e.preventDefault();if(!e.repeat)panelButtons[name].click()}

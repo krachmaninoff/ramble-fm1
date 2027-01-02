@@ -31,8 +31,8 @@ release_files={
     'docs/RAMBLE-1.1.0.mp4':'c04946309998cd349ce11a26392da029ea29620cf1c9d62609a1cb0e8eb15f91',
     'docs/RAMBLE-Trailer.mp4':'326a4b48b45a49e815e1b1dba01c6e8f224cf906397130b67cb197f1c254baeb',
     'firmware/RAMBLE-1.0.0.fwsc':'af14ac2a03e4e2e5cba5165f64989b0b5bb6e0f927a3dcae3f33fdfcb19c6ba6',
-    'docs/RAMBLE-Cheat-Sheet.pdf':'38789663a75f4286b556f88e0407fa02d13722d799cf717afb8a0bbf7ba99511',
-    'docs/RAMBLE.pdf':'78cb4e341c8c1a16b5e11a43c0664d1a28e65b79748fcf1ab1da30afdf152e76',
+    'docs/RAMBLE-Cheat-Sheet.pdf':'1736f909b275baad2263ce9e230587645a9956bf793f7f4a75b80da2ec3f8bb7',
+    'docs/RAMBLE.pdf':'8a2ddb00b86e73cfc74649a2583f7b71aa7d1c9cf0b7d959e951ff10e441edbe',
 }
 allowed.update({'firmware/SHA256SUMS','.github/workflows/release.yml','.github/workflows/pages.yml','web/panel.css'})
 

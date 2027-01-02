@@ -19,7 +19,7 @@ def validate(meta,picture):
         require(isinstance(meta['verify'],str) and re.fullmatch(r'hub-[a-z0-9]{8,}',meta['verify']),'Invalid Hub verification field')
     for field in ('play','video','cheat','editor'):
         if field in meta:require(re.fullmatch(r'https://[^/\s]+/\S*',meta[field]),f'Invalid {field} URL')
-    require(meta['kinds']==['other'] and meta['devices']==['m-vave-fm-1'],'Expected RAMBLE in Other for FM-1')
+    require(meta['kinds']==['groove','other'] and meta['devices']==['m-vave-fm-1'],'Expected Groove first, then Other for FM-1')
     require(meta['image']=='docs/card.png' and re.fullmatch('#[0-9a-fA-F]{6}',meta['color']),'Image or color')
     with Image.open(picture) as im:
         require(im.format=='PNG' and im.mode=='RGB' and im.size==(240,240) and not im.is_animated and
